@@ -3,89 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Indian 3D Open World</title>
+  <title>Mumbai Open World — Indian City Sim</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body {
-      margin: 0; padding: 0; overflow: hidden;
-      background: #1a120b; touch-action: none;
-      font-family: system-ui, -apple-system, sans-serif;
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1020; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f8fafc; touch-action: none; }
+    #game-canvas { display: block; width: 100%; height: 100%; }
+
+    /* HUD Containers */
+    .hud-glass {
+      background: rgba(10, 15, 30, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    #hud {
-      position: fixed; top: 12px; left: 12px; z-index: 10;
-      background: rgba(10, 14, 22, 0.78); color: #ffd166;
-      padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px;
-      border: 1px solid rgba(255, 209, 102, 0.35);
-      backdrop-filter: blur(6px); line-height: 1.4;
+
+    /* Top Left: Minimap */
+    #minimap-wrap {
+      position: fixed; top: 12px; left: 12px; width: 136px; height: 136px;
+      padding: 6px; z-index: 20; display: flex; flex-direction: column; align-items: center;
     }
-    #hud span.sub { color: #cbd5e1; font-weight: 600; font-size: 11px; display: block; }
-    #minimap {
-      position: fixed; top: 12px; right: 12px; z-index: 10;
-      width: 104px; height: 104px; border-radius: 14px;
-      background: rgba(10, 14, 22, 0.82);
-      border: 2px solid rgba(255, 209, 102, 0.45);
+    #minimap { width: 122px; height: 122px; border-radius: 10px; background: #111827; }
+    #zone-label {
+      position: absolute; bottom: 8px; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.4px; background: rgba(0,0,0,0.65); padding: 2px 6px; border-radius: 6px; color: #facc15;
     }
-    #side-actions {
-      position: fixed; right: 16px; bottom: 104px; z-index: 10;
-      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+
+    /* Top Right: Status & Speed */
+    #status-panel {
+      position: fixed; top: 12px; right: 12px; padding: 10px 14px; z-index: 20;
+      min-width: 170px; text-align: right;
     }
-    .pill-btn {
-      padding: 10px 14px; border-radius: 999px;
-      background: rgba(15, 20, 30, 0.82); color: #fff;
-      font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
-      border: 2px solid rgba(255, 209, 102, 0.55);
-      touch-action: none; min-width: 92px; text-align: center;
+    .cash { font-size: 18px; font-weight: 800; color: #4ade80; letter-spacing: 0.5px; }
+    .mode-badge { font-size: 11px; font-weight: 700; color: #facc15; text-transform: uppercase; margin-top: 2px; }
+    .speed-readout { font-size: 22px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .speed-readout span { font-size: 11px; color: #94a3b8; font-weight: 600; }
+    .bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+    #hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #22c55e, #86efac); transition: width 0.25s; }
+    .hud-row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+    .mini-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 8px; cursor: pointer;
     }
-    .pill-btn:active { transform: scale(0.95); background: rgba(255, 209, 102, 0.35); }
-    .pill-btn.ready { border-color: #2ec4b6; color: #aef6ee; }
-    .pill-btn.dim { opacity: 0.55; border-color: rgba(255,255,255,0.25); }
-    #btn-sound { min-width: 44px; padding: 8px 10px; font-size: 15px; }
-    .controls { position: fixed; bottom: 20px; z-index: 10; display: flex; gap: 12px; }
-    #steer-pad { left: 16px; }
-    #pedal-pad { right: 16px; }
-    .btn {
-      width: 68px; height: 68px; border-radius: 50%;
-      background: rgba(15, 20, 30, 0.78); color: #fff; font-size: 22px; font-weight: 700;
-      border: 2px solid rgba(255, 209, 102, 0.55);
-      display: flex; align-items: center; justify-content: center;
-      touch-action: none;
+    .mini-btn:active { transform: scale(0.95); background: rgba(250,204,21,0.3); }
+
+    /* Center Prompt */
+    #prompt-pill {
+      position: fixed; bottom: 165px; left: 50%; transform: translateX(-50%);
+      padding: 8px 16px; font-size: 13px; font-weight: 700; color: #fef08a;
+      z-index: 25; display: none; pointer-events: none; text-align: center;
     }
-    .btn:active { background: rgba(255, 209, 102, 0.35); transform: scale(0.94); }
-    #btn-gas { border-color: #2ec4b6; }
-    #btn-brake { border-color: #e63946; }
+
+    /* Loading Banner */
+    #load-banner {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      padding: 6px 14px; font-size: 12px; font-weight: 600; color: #e2e8f0;
+      z-index: 30; transition: opacity 0.4s;
+    }
+
+    /* Bottom Left Controls */
+    #left-controls {
+      position: fixed; bottom: 20px; left: 18px; z-index: 20;
+    }
+    #joystick-base {
+      width: 118px; height: 118px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.55); border: 2px solid rgba(250, 204, 21, 0.45);
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-knob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fde047, #ca8a04);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5); position: absolute; pointer-events: none;
+    }
+    #steer-pad { display: none; gap: 12px; }
+    .ctrl-btn {
+      width: 66px; height: 66px; border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(255,255,255,0.22);
+      color: #fff; font-size: 22px; font-weight: 800; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer;
+    }
+    .ctrl-btn span { font-size: 10px; font-weight: 700; margin-top: 2px; color: #cbd5e1; }
+    .ctrl-btn.active, .ctrl-btn:active { background: rgba(250, 204, 21, 0.38); border-color: #facc15; transform: scale(0.95); }
+
+    /* Bottom Right Controls */
+    #right-controls {
+      position: fixed; bottom: 20px; right: 18px; z-index: 20;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    }
+    .btn-row { display: flex; gap: 10px; align-items: flex-end; }
+    #btn-enter { background: rgba(234, 179, 8, 0.25); border-color: #facc15; width: 72px; height: 54px; font-size: 12px; }
+    #btn-gas { height: 84px; background: rgba(34, 197, 94, 0.25); border-color: #4ade80; display: none; }
+    #btn-brake { height: 66px; background: rgba(239, 68, 68, 0.25); border-color: #f87171; display: none; }
+    #btn-horn { width: 54px; height: 54px; display: none; font-size: 18px; }
+    #btn-sprint { width: 68px; height: 68px; font-size: 12px; }
+
+    /* In-Game iPhone Modal */
+    #phone-modal {
+      position: fixed; right: 16px; bottom: 110px; width: 250px; padding: 14px;
+      z-index: 40; display: none; border-radius: 26px;
+      border: 2px solid rgba(250, 204, 21, 0.55);
+      background: linear-gradient(160deg, rgba(15,23,42,0.94), rgba(2,6,23,0.96));
+    }
+    .phone-notch { width: 64px; height: 6px; background: #334155; border-radius: 99px; margin: 0 auto 10px; }
+    .phone-title { font-size: 13px; font-weight: 800; color: #facc15; text-align: center; margin-bottom: 10px; }
+    .phone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .phone-app {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px; padding: 9px 6px; color: #f8fafc; font-size: 11px;
+      font-weight: 700; text-align: center; cursor: pointer;
+    }
+    .phone-app:active { background: rgba(250,204,21,0.28); }
+    #asset-log {
+      margin-top: 10px; max-height: 110px; overflow-y: auto; font-size: 10px;
+      color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;
+    }
   </style>
 
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-      "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/+esm"
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+      "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
     }
   }
   </script>
 </head>
 <body>
-  <div id="hud">
-    <div><span id="mode">AUTO</span> • <span id="speed">0</span> km/h</div>
-    <span class="sub" id="draws">Draws: 0 | Grip: 0/3</span>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="load-banner" class="hud-glass">Loading Mumbai City Assets...</div>
+
+  <div id="minimap-wrap" class="hud-glass">
+    <canvas id="minimap" width="122" height="122"></canvas>
+    <div id="zone-label">PRABHADEVI CHOWK</div>
   </div>
 
-  <canvas id="minimap" width="104" height="104"></canvas>
-
-  <div id="side-actions">
-    <button class="pill-btn" id="btn-sound">🔊</button>
-    <button class="pill-btn" id="btn-horn">📯 HORN</button>
-    <button class="pill-btn ready" id="btn-action">🚶 EXIT</button>
+  <div id="status-panel" class="hud-glass">
+    <div class="cash" id="cash-val">₹ 2,500</div>
+    <div class="mode-badge" id="mode-label">ON FOOT</div>
+    <div class="speed-readout"><span id="speed-val">0</span> <span>KM/H</span></div>
+    <div class="bar-bg"><div id="hp-bar"></div></div>
+    <div class="hud-row">
+      <button class="mini-btn" id="btn-cam">CAM</button>
+      <button class="mini-btn" id="btn-time">DAY</button>
+      <button class="mini-btn" id="btn-phone">📱 PHONE</button>
+    </div>
   </div>
 
-  <div class="controls" id="steer-pad">
-    <button class="btn" id="btn-left">◀</button>
-    <button class="btn" id="btn-right">▶</button>
+  <div id="prompt-pill" class="hud-glass"></div>
+
+  <!-- Left Touch Controls -->
+  <div id="left-controls">
+    <div id="joystick-base"><div id="joystick-knob"></div></div>
+    <div id="steer-pad">
+      <button class="ctrl-btn" id="btn-left">◀<span>LEFT</span></button>
+      <button class="ctrl-btn" id="btn-right">▶<span>RIGHT</span></button>
+    </div>
   </div>
-  <div class="controls" id="pedal-pad">
-    <button class="btn" id="btn-brake">B</button>
-    <button class="btn" id="btn-gas">▲</button>
+
+  <!-- Right Touch Controls -->
+  <div id="right-controls">
+    <div class="btn-row">
+      <button class="ctrl-btn" id="btn-horn">📯<span>HORN</span></button>
+      <button class="ctrl-btn" id="btn-enter">ENTER<span>[F]</span></button>
+    </div>
+    <div class="btn-row">
+      <button class="ctrl-btn" id="btn-sprint">RUN<span>[SHIFT]</span></button>
+      <button class="ctrl-btn" id="btn-brake">BRK<span>[S]</span></button>
+      <button class="ctrl-btn" id="btn-gas">GAS<span>[W]</span></button>
+    </div>
+  </div>
+
+  <!-- In-Game iPhone Panel -->
+  <div id="phone-modal" class="hud-glass">
+    <div class="phone-notch"></div>
+    <div class="phone-title">📱 iPhone 11 Pro — Quick Actions</div>
+    <div class="phone-grid">
+      <button class="phone-app" data-spawn="auto">🛺 Call Auto</button>
+      <button class="phone-app" data-spawn="scorpio">🚙 Scorpio-N</button>
+      <button class="phone-app" data-spawn="innova">🚐 Innova Zenix</button>
+      <button class="phone-app" data-spawn="eeco">🚐 Eeco Cargo</button>
+      <button class="phone-app" data-spawn="truck">🚛 Tata Truck</button>
+      <button class="phone-app" id="btn-tp-temple">🛕 Temple TP</button>
+    </div>
+    <div id="asset-log">Asset status will appear here...</div>
   </div>
 
   <script type="module" src="./game.js"></script>
