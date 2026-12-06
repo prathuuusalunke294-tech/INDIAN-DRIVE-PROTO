@@ -3,32 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Indian 3D Driving Prototype</title>
+  <title>Indian 3D Open World</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body { margin: 0; padding: 0; overflow: hidden; background: #1a120b; touch-action: none; font-family: system-ui, sans-serif; }
+    html, body {
+      margin: 0; padding: 0; overflow: hidden;
+      background: #1a120b; touch-action: none;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
     #hud {
       position: fixed; top: 12px; left: 12px; z-index: 10;
-      background: rgba(10, 12, 18, 0.72); color: #ffd166;
-      padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;
-      border: 1px solid rgba(255, 209, 102, 0.3);
+      background: rgba(10, 14, 22, 0.78); color: #ffd166;
+      padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px;
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      backdrop-filter: blur(6px); line-height: 1.4;
     }
+    #hud span.sub { color: #cbd5e1; font-weight: 600; font-size: 11px; display: block; }
+    #minimap {
+      position: fixed; top: 12px; right: 12px; z-index: 10;
+      width: 104px; height: 104px; border-radius: 14px;
+      background: rgba(10, 14, 22, 0.82);
+      border: 2px solid rgba(255, 209, 102, 0.45);
+    }
+    #side-actions {
+      position: fixed; right: 16px; bottom: 104px; z-index: 10;
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+    }
+    .pill-btn {
+      padding: 10px 14px; border-radius: 999px;
+      background: rgba(15, 20, 30, 0.82); color: #fff;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+      border: 2px solid rgba(255, 209, 102, 0.55);
+      touch-action: none; min-width: 92px; text-align: center;
+    }
+    .pill-btn:active { transform: scale(0.95); background: rgba(255, 209, 102, 0.35); }
+    .pill-btn.ready { border-color: #2ec4b6; color: #aef6ee; }
+    .pill-btn.dim { opacity: 0.55; border-color: rgba(255,255,255,0.25); }
+    #btn-sound { min-width: 44px; padding: 8px 10px; font-size: 15px; }
     .controls { position: fixed; bottom: 20px; z-index: 10; display: flex; gap: 12px; }
-    #steer-pad { left: 18px; }
-    #pedal-pad { right: 18px; }
+    #steer-pad { left: 16px; }
+    #pedal-pad { right: 16px; }
     .btn {
       width: 68px; height: 68px; border-radius: 50%;
-      background: rgba(15, 20, 30, 0.72); color: #fff; font-size: 22px; font-weight: 700;
-      border: 2px solid rgba(255, 209, 102, 0.5);
+      background: rgba(15, 20, 30, 0.78); color: #fff; font-size: 22px; font-weight: 700;
+      border: 2px solid rgba(255, 209, 102, 0.55);
       display: flex; align-items: center; justify-content: center;
       touch-action: none;
     }
-    .btn:active { background: rgba(255, 209, 102, 0.35); transform: scale(0.95); }
+    .btn:active { background: rgba(255, 209, 102, 0.35); transform: scale(0.94); }
     #btn-gas { border-color: #2ec4b6; }
     #btn-brake { border-color: #e63946; }
   </style>
 
-  <!-- Zero-build ES Module Import Map -->
   <script type="importmap">
   {
     "imports": {
@@ -40,7 +66,18 @@
   </script>
 </head>
 <body>
-  <div id="hud">Speed: <span id="speed">0</span> km/h | Draws: <span id="draws">0</span></div>
+  <div id="hud">
+    <div><span id="mode">AUTO</span> • <span id="speed">0</span> km/h</div>
+    <span class="sub" id="draws">Draws: 0 | Grip: 0/3</span>
+  </div>
+
+  <canvas id="minimap" width="104" height="104"></canvas>
+
+  <div id="side-actions">
+    <button class="pill-btn" id="btn-sound">🔊</button>
+    <button class="pill-btn" id="btn-horn">📯 HORN</button>
+    <button class="pill-btn ready" id="btn-action">🚶 EXIT</button>
+  </div>
 
   <div class="controls" id="steer-pad">
     <button class="btn" id="btn-left">◀</button>
