@@ -4,7 +4,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as CANNON from 'cannon-es';
 
 // --- QUICK CONFIG (Edit these 2 lines if needed) ---
-const AUTO_MODEL_PATH = './models/auto_wheels.glb'; // Match your exact file name
+const AUTO_MODEL_PATH = './models/autorikshaw_-_indian_tuk_tuk.glb'; // Match your exact file name
 const FLIP_MODEL_180 = true;                        // Set to false if auto drives backwards
 
 // 1. RENDERER & GOLDEN-HOUR INDIAN SCENE
