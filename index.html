@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Indian 3D Driving Prototype</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #1a120b; touch-action: none; font-family: system-ui, sans-serif; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      background: rgba(10, 12, 18, 0.72); color: #ffd166;
+      padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 14px;
+      border: 1px solid rgba(255, 209, 102, 0.3);
+    }
+    .controls { position: fixed; bottom: 20px; z-index: 10; display: flex; gap: 12px; }
+    #steer-pad { left: 18px; }
+    #pedal-pad { right: 18px; }
+    .btn {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: rgba(15, 20, 30, 0.72); color: #fff; font-size: 22px; font-weight: 700;
+      border: 2px solid rgba(255, 209, 102, 0.5);
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+    }
+    .btn:active { background: rgba(255, 209, 102, 0.35); transform: scale(0.95); }
+    #btn-gas { border-color: #2ec4b6; }
+    #btn-brake { border-color: #e63946; }
+  </style>
+
+  <!-- Zero-build ES Module Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/+esm"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">Speed: <span id="speed">0</span> km/h | Draws: <span id="draws">0</span></div>
+
+  <div class="controls" id="steer-pad">
+    <button class="btn" id="btn-left">◀</button>
+    <button class="btn" id="btn-right">▶</button>
+  </div>
+  <div class="controls" id="pedal-pad">
+    <button class="btn" id="btn-brake">B</button>
+    <button class="btn" id="btn-gas">▲</button>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
