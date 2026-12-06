@@ -59,7 +59,7 @@
     #load-banner {
       position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
       padding: 6px 14px; font-size: 12px; font-weight: 600; color: #e2e8f0;
-      z-index: 30; transition: opacity 0.4s;
+      z-index: 30; transition: opacity 0.4s; white-space: nowrap;
     }
 
     /* Bottom Left Controls */
@@ -113,6 +113,7 @@
       border-radius: 12px; padding: 9px 6px; color: #f8fafc; font-size: 11px;
       font-weight: 700; text-align: center; cursor: pointer;
     }
+    .phone-app.wide { grid-column: span 2; }
     .phone-app:active { background: rgba(250,204,21,0.28); }
     #asset-log {
       margin-top: 10px; max-height: 110px; overflow-y: auto; font-size: 10px;
@@ -183,10 +184,9 @@
     <div class="phone-grid">
       <button class="phone-app" data-spawn="auto">🛺 Call Auto</button>
       <button class="phone-app" data-spawn="scorpio">🚙 Scorpio-N</button>
-      <button class="phone-app" data-spawn="innova">🚐 Innova Zenix</button>
-      <button class="phone-app" data-spawn="eeco">🚐 Eeco Cargo</button>
       <button class="phone-app" data-spawn="truck">🚛 Tata Truck</button>
       <button class="phone-app" id="btn-tp-temple">🛕 Temple TP</button>
+      <button class="phone-app wide" id="btn-tp-bhel">🍲 Bhelpuri & Street Food TP</button>
     </div>
     <div id="asset-log">Asset status will appear here...</div>
   </div>
