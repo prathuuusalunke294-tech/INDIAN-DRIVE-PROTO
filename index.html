@@ -2,37 +2,308 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mumbai Open World — Ultra Realistic City Sim</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>APNI BAMBAI — B2 Studios Open World</title>
+  <link rel="icon" type="image/png" href="./assets/logo.png" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1020; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #f8fafc; touch-action: none; }
-    #game-canvas { display: block; width: 100%; height: 100%; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: #060912; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color: #f8fafc; touch-action: none;
+    }
+    #game-canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; z-index: 1; }
 
+    /* Shared Glass Styling */
     .hud-glass {
-      background: rgba(10, 15, 28, 0.72);
+      background: rgba(9, 13, 24, 0.74);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(250, 204, 21, 0.26);
+      border: 1px solid rgba(250, 204, 21, 0.28);
       border-radius: 14px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
     }
 
-    /* Top Left: Minimap */
+    /* Fullscreen Overlay Base */
+    .screen-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: center;
+      background: #05070e;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    .screen-overlay.hidden {
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+
+    /* ============================================================
+       1. INITIAL SPLASH SCREEN (Aligned to Golden Hexagon Slot)
+       ============================================================ */
+    #splash-screen { z-index: 90; overflow: hidden; }
+    .splash-bg-blur {
+      position: absolute; inset: -24px;
+      background: url('./assets/splash.png') center/cover no-repeat;
+      filter: blur(22px) brightness(0.35);
+      transform: scale(1.08);
+    }
+    .splash-stage {
+      position: relative;
+      height: 100%;
+      width: min(100vw, 56.25dvh);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+    .splash-art {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center;
+      display: block;
+    }
+    /* Positioned cleanly inside the artwork's empty golden hexagonal box */
+    .splash-bar-slot {
+      position: absolute;
+      left: 50%;
+      bottom: 8.45%;
+      transform: translateX(-50%);
+      width: 60%;
+      height: 3.35%;
+      min-height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 3px 6px;
+    }
+    .splash-hex-track {
+      position: relative;
+      width: 100%; height: 100%;
+      background: rgba(8, 6, 12, 0.86);
+      clip-path: polygon(3.5% 0%, 96.5% 0%, 100% 50%, 96.5% 100%, 3.5% 100%, 0% 50%);
+      overflow: hidden;
+      border: 1px solid rgba(250, 204, 21, 0.25);
+    }
+    #splash-bar-fill {
+      position: absolute; top: 0; left: 0; bottom: 0; width: 0%;
+      background: linear-gradient(90deg, #b91c1c 0%, #ea580c 42%, #facc15 85%, #fef08a 100%);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      transition: width 0.16s linear;
+    }
+    #splash-bar-fill::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.55) 50%, transparent 75%);
+      animation: shimmerSweep 1.3s infinite linear;
+    }
+    .splash-bar-text {
+      position: relative; z-index: 2;
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px;
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px;
+      text-transform: uppercase; color: #fffbeb;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* ============================================================
+       2. MAIN MENU SCREEN (Logo, Start, Map, Music, Graphics, About)
+       ============================================================ */
+    #main-menu { z-index: 80; overflow: hidden; }
+    .menu-bg {
+      position: absolute; inset: -16px;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(234, 88, 12, 0.28), transparent 55%),
+        linear-gradient(180deg, rgba(6, 9, 18, 0.62) 0%, rgba(6, 9, 18, 0.88) 65%, rgba(4, 6, 12, 0.96) 100%),
+        url('./assets/splash.png') center/cover no-repeat;
+      filter: saturate(1.15);
+      animation: menuKenBurns 18s ease-in-out infinite alternate;
+    }
+    @keyframes menuKenBurns {
+      0% { transform: scale(1.02) translateY(0px); }
+      100% { transform: scale(1.10) translateY(-12px); }
+    }
+    .menu-card {
+      position: relative; z-index: 2;
+      width: min(92vw, 390px);
+      padding: 24px 22px 20px;
+      border-radius: 24px;
+      background: rgba(10, 14, 26, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(250, 204, 21, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.1);
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    #menu-logo {
+      width: 122px; height: 122px;
+      border-radius: 26px;
+      object-fit: cover;
+      border: 2px solid rgba(250, 204, 21, 0.72);
+      box-shadow: 0 12px 32px rgba(234, 88, 12, 0.45);
+      margin-bottom: 12px;
+      animation: logoFloat 3.6s ease-in-out infinite;
+    }
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .menu-studio {
+      font-size: 10px; font-weight: 800; letter-spacing: 3px;
+      color: #f87171; text-transform: uppercase;
+    }
+    .menu-title {
+      font-size: 30px; font-weight: 900; letter-spacing: 1.4px;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #dc2626 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7));
+      margin-top: 2px;
+    }
+    .menu-subtitle {
+      font-size: 11.5px; color: #cbd5e1; margin-top: 3px; margin-bottom: 18px;
+      letter-spacing: 0.4px;
+    }
+    .menu-btn-primary {
+      width: 100%; padding: 15px 18px; border-radius: 15px; border: none;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 52%, #dc2626 100%);
+      color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 1.4px;
+      text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(234, 88, 12, 0.5), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.14s, filter 0.14s;
+      margin-bottom: 11px;
+    }
+    .menu-btn-primary:active { transform: scale(0.97); filter: brightness(1.1); }
+    .menu-grid {
+      width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+    }
+    .menu-btn {
+      padding: 12px 10px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f1f5f9; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .menu-btn:active { transform: scale(0.96); background: rgba(250, 204, 21, 0.22); border-color: #facc15; }
+    .menu-btn.active-toggle {
+      border-color: rgba(74, 222, 128, 0.55);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+    .menu-footer {
+      margin-top: 16px; font-size: 10px; color: #94a3b8; letter-spacing: 0.8px;
+    }
+
+    /* ============================================================
+       3. IN-GAME RESOURCE LOADING SCREEN (3rd Uploaded Image)
+       ============================================================ */
+    #game-loading-screen { z-index: 85; overflow: hidden; }
+    .resload-bg {
+      position: absolute; inset: 0;
+      background: url('./assets/loading.png') center/cover no-repeat;
+    }
+    .resload-vignette {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(4, 8, 18, 0.25) 0%, rgba(4, 8, 18, 0.15) 45%, rgba(4, 8, 18, 0.92) 100%);
+    }
+    .resload-panel {
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+      width: min(92vw, 440px); padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(7, 11, 22, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(250, 204, 21, 0.36);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    }
+    .resload-header {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;
+    }
+    #load-task {
+      font-size: 12px; font-weight: 700; color: #fef08a;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 72%;
+    }
+    #load-pct { font-size: 17px; font-weight: 900; color: #4ade80; font-variant-numeric: tabular-nums; }
+    .resload-track {
+      width: 100%; height: 10px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12); overflow: hidden;
+    }
+    #load-bar-fill {
+      width: 0%; height: 100%; border-radius: 99px;
+      background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7);
+      transition: width 0.2s ease-out;
+    }
+    .resload-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 9px; gap: 10px;
+    }
+    #load-tip { font-size: 11px; color: #cbd5e1; line-height: 1.35; flex: 1; }
+    #load-count { font-size: 10.5px; font-weight: 700; color: #94a3b8; white-space: nowrap; }
+
+    /* ============================================================
+       4. MODALS (CITY MAP & ABOUT)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 95;
+      background: rgba(3, 6, 14, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: min(94vw, 420px); max-height: 86dvh; overflow-y: auto;
+      padding: 18px; border-radius: 20px;
+      background: rgba(12, 17, 31, 0.96);
+      border: 1.5px solid rgba(250, 204, 21, 0.42);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.78);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;
+    }
+    .modal-head h2 { font-size: 16px; font-weight: 800; color: #facc15; letter-spacing: 0.5px; }
+    .modal-close {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; width: 32px; height: 32px; border-radius: 10px;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+    }
+    #full-map-canvas {
+      width: 100%; aspect-ratio: 1 / 1; border-radius: 14px;
+      background: #0b1220; border: 1px solid rgba(250, 204, 21, 0.25); display: block;
+    }
+    .map-legend {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      margin-top: 10px; font-size: 11px; color: #cbd5e1;
+    }
+    .legend-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px;
+    }
+    .about-body { font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
+    .about-body h3 { color: #fde047; font-size: 13px; margin: 12px 0 5px; }
+    .about-body ul { padding-left: 18px; }
+    .about-body li { margin-bottom: 4px; }
+
+    /* ============================================================
+       5. IN-GAME HUD (Hidden until Game Starts)
+       ============================================================ */
+    #game-hud { display: none; }
+    #game-hud.active { display: block; }
+
+    /* Top Left: Clickable Minimap */
     #minimap-wrap {
       position: fixed; top: 12px; left: 12px; width: 136px; height: 136px;
       padding: 6px; z-index: 20; display: flex; flex-direction: column; align-items: center;
+      cursor: pointer;
     }
     #minimap { width: 122px; height: 122px; border-radius: 10px; background: #0f172a; }
     #zone-label {
       position: absolute; bottom: 8px; font-size: 9.5px; font-weight: 800;
-      letter-spacing: 0.4px; background: rgba(0,0,0,0.72); padding: 2px 6px; border-radius: 6px; color: #facc15; white-space: nowrap;
+      letter-spacing: 0.4px; background: rgba(0,0,0,0.75); padding: 2px 6px; border-radius: 6px; color: #facc15; white-space: nowrap;
     }
 
-    /* Top Right: Status & Speed */
+    /* Top Right: Status & Quick Settings */
     #status-panel {
       position: fixed; top: 12px; right: 12px; padding: 10px 12px; z-index: 20;
-      min-width: 186px; text-align: right;
+      min-width: 196px; max-width: 230px; text-align: right;
     }
     .cash { font-size: 18px; font-weight: 800; color: #4ade80; letter-spacing: 0.5px; }
     .mode-badge { font-size: 11px; font-weight: 700; color: #facc15; text-transform: uppercase; margin-top: 2px; }
@@ -50,18 +321,14 @@
       background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
       color: #fff; font-size: 10px; font-weight: 700; padding: 5px 7px; border-radius: 8px; cursor: pointer;
     }
+    .mini-btn.ultra-on { border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
     .mini-btn:active { transform: scale(0.95); background: rgba(250,204,21,0.32); }
 
-    /* Center Prompt & Loading */
+    /* Center Prompt */
     #prompt-pill {
       position: fixed; bottom: 168px; left: 50%; transform: translateX(-50%);
       padding: 8px 16px; font-size: 13px; font-weight: 700; color: #fef08a;
       z-index: 25; display: none; pointer-events: none; text-align: center;
-    }
-    #load-banner {
-      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
-      padding: 6px 14px; font-size: 11px; font-weight: 600; color: #e2e8f0;
-      z-index: 30; transition: opacity 0.45s; white-space: nowrap; pointer-events: none;
     }
 
     /* Bottom Left Controls */
@@ -79,7 +346,7 @@
     #steer-pad { display: none; gap: 12px; }
     .ctrl-btn {
       width: 66px; height: 66px; border-radius: 16px;
-      background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.74); border: 2px solid rgba(255,255,255,0.22);
       color: #fff; font-size: 20px; font-weight: 800; display: flex; flex-direction: column;
       align-items: center; justify-content: center; cursor: pointer;
     }
@@ -124,8 +391,8 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     }
   }
   </script>
@@ -133,65 +400,173 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <div id="load-banner" class="hud-glass">Streaming Mumbai 3D Assets...</div>
+  <!-- 1. INITIAL SPLASH LOADING SCREEN -->
+  <section id="splash-screen" class="screen-overlay">
+    <div class="splash-bg-blur"></div>
+    <div class="splash-stage">
+      <img src="./assets/splash.png" alt="Apni Bambai Splash" class="splash-art" />
+      <div class="splash-bar-slot">
+        <div class="splash-hex-track">
+          <div id="splash-bar-fill"></div>
+          <div class="splash-bar-text">
+            <span id="splash-status">INITIALIZING B2 ENGINE</span>
+            <span id="splash-pct">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <div id="minimap-wrap" class="hud-glass">
-    <canvas id="minimap" width="122" height="122"></canvas>
-    <div id="zone-label">PRABHADEVI CHOWK</div>
+  <!-- 2. MAIN MENU SCREEN -->
+  <section id="main-menu" class="screen-overlay hidden">
+    <div class="menu-bg"></div>
+    <div class="menu-card">
+      <img src="./assets/logo.png" alt="Apni Bambai Logo" id="menu-logo" />
+      <div class="menu-studio">B2 STUDIOS PRESENTS</div>
+      <h1 class="menu-title">APNI BAMBAI</h1>
+      <p class="menu-subtitle">Open-World Mumbai City &amp; Driving Simulator</p>
+
+      <button class="menu-btn-primary" id="btn-start-game">▶ Start Game</button>
+
+      <div class="menu-grid">
+        <button class="menu-btn" id="btn-open-map">🗺️ City Map</button>
+        <button class="menu-btn active-toggle" id="btn-music-toggle">🎵 Music: ON</button>
+        <button class="menu-btn active-toggle" id="btn-gfx-menu">✨ Ultra GFX</button>
+        <button class="menu-btn" id="btn-open-about">ℹ️ About</button>
+      </div>
+
+      <div class="menu-footer">© 2026 B2 STUDIOS® • MUMBAI EDITION v2.0</div>
+    </div>
+  </section>
+
+  <!-- 3. FULL RESOURCE LOADING SCREEN (After Pressing Start Game) -->
+  <section id="game-loading-screen" class="screen-overlay hidden">
+    <div class="resload-bg"></div>
+    <div class="resload-vignette"></div>
+    <div class="resload-panel">
+      <div class="resload-header">
+        <div id="load-task">Preparing Mumbai City...</div>
+        <div id="load-pct">0%</div>
+      </div>
+      <div class="resload-track">
+        <div id="load-bar-fill"></div>
+      </div>
+      <div class="resload-meta">
+        <div id="load-tip">Tip: Drag anywhere on screen for full 360° horizontal &amp; vertical camera view.</div>
+        <div id="load-count">0 / 12 Models</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. INTERACTIVE MUMBAI CITY MAP MODAL -->
+  <div id="map-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🗺️ APNI BAMBAI — CITY MAP</h2>
+        <button class="modal-close" id="btn-close-map">✕</button>
+      </div>
+      <canvas id="full-map-canvas" width="360" height="360"></canvas>
+      <div class="map-legend">
+        <div><span class="legend-dot" style="background:#4ade80"></span>Your Location</div>
+        <div><span class="legend-dot" style="background:#f97316"></span>Siddhivinayak Temple</div>
+        <div><span class="legend-dot" style="background:#facc15"></span>Auto-Rickshaws</div>
+        <div><span class="legend-dot" style="background:#38bdf8"></span>Scorpio-N / Tata Truck</div>
+        <div><span class="legend-dot" style="background:#ef4444"></span>BMC Road Diversions</div>
+        <div><span class="legend-dot" style="background:#a855f7"></span>Markets &amp; Street Food</div>
+      </div>
+    </div>
   </div>
 
-  <div id="status-panel" class="hud-glass">
-    <div class="cash" id="cash-val">₹ 2,500</div>
-    <div class="mode-badge" id="mode-label">ON FOOT</div>
-    <div class="speed-row">
-      <div id="gear-badge">N</div>
-      <div class="speed-readout"><span id="speed-val">0</span> <span>KM/H</span></div>
-    </div>
-    <div class="bar-bg"><div id="hp-bar"></div></div>
-    <div class="hud-row">
-      <button class="mini-btn" id="btn-cam">CHASE</button>
-      <button class="mini-btn" id="btn-time">NOON</button>
-      <button class="mini-btn" id="btn-weather">CLEAR</button>
-      <button class="mini-btn" id="btn-phone">📱</button>
-    </div>
-  </div>
-
-  <div id="prompt-pill" class="hud-glass"></div>
-
-  <!-- Left Touch Controls -->
-  <div id="left-controls">
-    <div id="joystick-base"><div id="joystick-knob"></div></div>
-    <div id="steer-pad">
-      <button class="ctrl-btn" id="btn-left">◀<span>LEFT</span></button>
-      <button class="ctrl-btn" id="btn-right">▶<span>RIGHT</span></button>
-    </div>
-  </div>
-
-  <!-- Right Touch Controls -->
-  <div id="right-controls">
-    <div class="btn-row">
-      <button class="ctrl-btn" id="btn-horn">📯<span>HORN</span></button>
-      <button class="ctrl-btn" id="btn-enter">ENTER<span>[F]</span></button>
-    </div>
-    <div class="btn-row">
-      <button class="ctrl-btn" id="btn-sprint">RUN<span>[SHIFT]</span></button>
-      <button class="ctrl-btn" id="btn-brake">BRK<span>[S]</span></button>
-      <button class="ctrl-btn" id="btn-gas">GAS<span>[W]</span></button>
+  <!-- 5. ABOUT & CONTROLS MODAL -->
+  <div id="about-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>ℹ️ ABOUT APNI BAMBAI</h2>
+        <button class="modal-close" id="btn-close-about">✕</button>
+      </div>
+      <div class="about-body">
+        <p><strong>APNI BAMBAI</strong> is an open-world 3D Indian city &amp; driving experience created by <strong>B2 Studios</strong>, inspired by the vibrant streets, traffic, monsoon skies, and landmarks of Mumbai.</p>
+        <h3>Featured Vehicles &amp; Landmarks</h3>
+        <ul>
+          <li>Drivable <strong>Auto-Rickshaw</strong>, <strong>Mahindra Scorpio-N</strong>, and <strong>Tata Truck</strong> with seated drivers &amp; authentic Indian horns.</li>
+          <li><strong>Shree Siddhivinayak Temple</strong>, <strong>Mumbai Medical</strong>, <strong>Sharma Chai &amp; Snacks</strong>, <strong>Royal Bakery</strong>, Bhelpuri Stall &amp; Street Food Thelas.</li>
+          <li>Live <strong>Time-of-Day</strong> (Noon, Morning, Golden Sunset, Night) &amp; <strong>Mumbai Monsoon Weather</strong> with volumetric cloud skies.</li>
+        </ul>
+        <h3>Controls</h3>
+        <ul>
+          <li><strong>Move / Drive:</strong> On-screen Joystick / Pedals or <strong>WASD / Arrow Keys</strong></li>
+          <li><strong>360° Camera:</strong> Touch &amp; drag anywhere on screen (horizontal &amp; vertical)</li>
+          <li><strong>Enter / Exit Vehicle or Eat:</strong> Tap <strong>ENTER</strong> or press <strong>F</strong></li>
+          <li><strong>Horn / Phone / Cam:</strong> <strong>H</strong> / <strong>P</strong> / <strong>C</strong></li>
+        </ul>
+      </div>
     </div>
   </div>
 
-  <!-- In-Game iPhone Panel -->
-  <div id="phone-modal" class="hud-glass">
-    <div class="phone-notch"></div>
-    <div class="phone-title">📱 iPhone 11 Pro — Mumbai Quick Apps</div>
-    <div class="phone-grid">
-      <button class="phone-app" data-spawn="auto">🛺 Call Auto</button>
-      <button class="phone-app" data-spawn="scorpio">🚙 Scorpio-N</button>
-      <button class="phone-app" data-spawn="truck">🚛 Tata Truck</button>
-      <button class="phone-app" id="btn-tp-temple">🛕 Temple TP</button>
-      <button class="phone-app wide" id="btn-tp-bhel">🍲 Mumbai Medical & Bhelpuri TP</button>
+  <!-- 6. IN-GAME HUD (Activated Only After 100% Load) -->
+  <div id="game-hud">
+    <div id="minimap-wrap" class="hud-glass" title="Tap to open full city map">
+      <canvas id="minimap" width="122" height="122"></canvas>
+      <div id="zone-label">PRABHADEVI CHOWK</div>
     </div>
-    <div id="asset-log">Asset status will appear here...</div>
+
+    <div id="status-panel" class="hud-glass">
+      <div class="cash" id="cash-val">₹ 2,500</div>
+      <div class="mode-badge" id="mode-label">ON FOOT</div>
+      <div class="speed-row">
+        <div id="gear-badge">N</div>
+        <div class="speed-readout"><span id="speed-val">0</span> <span>KM/H</span></div>
+      </div>
+      <div class="bar-bg"><div id="hp-bar"></div></div>
+      <div class="hud-row">
+        <button class="mini-btn ultra-on" id="btn-gfx">ULTRA</button>
+        <button class="mini-btn" id="btn-cam">CHASE</button>
+        <button class="mini-btn" id="btn-time">GOLDEN</button>
+        <button class="mini-btn" id="btn-weather">CLEAR</button>
+        <button class="mini-btn" id="btn-music-hud">🎵</button>
+        <button class="mini-btn" id="btn-phone">📱</button>
+        <button class="mini-btn" id="btn-menu-hud">MENU</button>
+      </div>
+    </div>
+
+    <div id="prompt-pill" class="hud-glass"></div>
+
+    <!-- Left Touch Controls -->
+    <div id="left-controls">
+      <div id="joystick-base"><div id="joystick-knob"></div></div>
+      <div id="steer-pad">
+        <button class="ctrl-btn" id="btn-left">◀<span>LEFT</span></button>
+        <button class="ctrl-btn" id="btn-right">▶<span>RIGHT</span></button>
+      </div>
+    </div>
+
+    <!-- Right Touch Controls -->
+    <div id="right-controls">
+      <div class="btn-row">
+        <button class="ctrl-btn" id="btn-horn">📯<span>HORN</span></button>
+        <button class="ctrl-btn" id="btn-enter">ENTER<span>[F]</span></button>
+      </div>
+      <div class="btn-row">
+        <button class="ctrl-btn" id="btn-sprint">RUN<span>[SHIFT]</span></button>
+        <button class="ctrl-btn" id="btn-brake">BRK<span>[S]</span></button>
+        <button class="ctrl-btn" id="btn-gas">GAS<span>[W]</span></button>
+      </div>
+    </div>
+
+    <!-- In-Game iPhone Panel -->
+    <div id="phone-modal" class="hud-glass">
+      <div class="phone-notch"></div>
+      <div class="phone-title">📱 iPhone 11 Pro — Apni Bambai</div>
+      <div class="phone-grid">
+        <button class="phone-app" data-spawn="auto">🛺 Call Auto</button>
+        <button class="phone-app" data-spawn="scorpio">🚙 Scorpio-N</button>
+        <button class="phone-app" data-spawn="truck">🚛 Tata Truck</button>
+        <button class="phone-app" id="btn-tp-temple">🛕 Temple TP</button>
+        <button class="phone-app" id="btn-tp-bhel">🍲 Bhelpuri TP</button>
+        <button class="phone-app" id="btn-phone-map">🗺️ Full Map</button>
+      </div>
+      <div id="asset-log">Asset status will appear here...</div>
+    </div>
   </div>
 
   <script type="module" src="./game.js"></script>
