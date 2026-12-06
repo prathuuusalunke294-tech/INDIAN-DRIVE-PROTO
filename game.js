@@ -5,26 +5,26 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as CANNON from 'cannon-es';
 
 /* ============================================================
-   1. ASSET MANIFEST — Exact match to INDIAN-DRIVE-PROTO/models/
+   1. ASSET MANIFEST — Exact filenames & real-world scale (meters)
    ============================================================ */
 const ASSETS = {
   basePath: './models/',
   player: 'indian_man.glb',
   vehicles: {
-    auto:    { file: 'autorikshaw_-_indian_tuk_tuk.glb', name: 'Auto-Rickshaw', length: 2.7, maxSpeed: 20, accel: 26, turn: 2.6, audio: '2stroke', color: 0xfacc15 },
-    scorpio: { file: '2022_mahindra_scorpio-n.glb',      name: 'Scorpio-N',     length: 4.6, maxSpeed: 34, accel: 32, turn: 2.0, audio: 'suv',     color: 0x1e293b },
-    truck:   { file: 'tata_truck.glb',                   name: 'Tata Truck',    length: 6.8, maxSpeed: 19, accel: 14, turn: 1.3, audio: 'diesel',  color: 0xd97706 }
+    auto:    { file: 'autorikshaw_-_indian_tuk_tuk.glb', name: 'Auto-Rickshaw', length: 2.75, maxSpeed: 20, accel: 26, turn: 2.6, audio: '2stroke', color: 0xfacc15, modelYaw: Math.PI },
+    scorpio: { file: '2022_mahindra_scorpio-n.glb',      name: 'Scorpio-N',     length: 4.65, maxSpeed: 34, accel: 32, turn: 2.0, audio: 'suv',     color: 0x1e293b, modelYaw: Math.PI },
+    truck:   { file: 'tata_truck.glb',                   name: 'Tata Truck',    length: 6.80, maxSpeed: 19, accel: 14, turn: 1.3, audio: 'diesel',  color: 0xd97706, modelYaw: Math.PI }
   },
   landmarks: {
-    temple:   { file: 'shree_siddhivinayak_ganapati_temple._mumbai.glb', size: 22 },
-    bhelpuri: { file: 'bhelpuri_shop_by_ajay_indian_local_shop.glb',     size: 5.8 },
-    thela:    { file: 'thela_street_food_stall.glb',                     size: 3.6 },
-    iphone:   { file: 'apple_iphone_11_max_pro__free.glb',               size: 0.24 }
+    temple:   { file: 'shree_siddhivinayak_ganapati_temple._mumbai.glb', size: 20.0, axis: 'max' },
+    bhelpuri: { file: 'bhelpuri_shop_by_ajay_indian_local_shop.glb',     size: 3.10, axis: 'height' },
+    thela:    { file: 'thela_street_food_stall.glb',                     size: 2.15, axis: 'height' },
+    iphone:   { file: 'apple_iphone_11_max_pro__free.glb',               size: 0.24, axis: 'max' }
   },
   npcs: [
-    { file: 'indian_woman_in_saree.glb',        height: 1.65 },
-    { file: 'indian_teen_in_shorts_female.glb', height: 1.62 },
-    { file: 'indian_football_fan.glb',          height: 1.76 }
+    { file: 'indian_woman_in_saree.glb',        height: 1.66 },
+    { file: 'indian_teen_in_shorts_female.glb', height: 1.65 },
+    { file: 'indian_football_fan.glb',          height: 1.75 }
   ],
   ipsOfficer: { file: 'indian_ipsofficer.glb', height: 1.82 }
 };
@@ -39,20 +39,23 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.25;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.FogExp2(0x87ceeb, 0.0042);
+scene.fog = new THREE.FogExp2(0x87ceeb, 0.0038);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 420);
 scene.add(camera);
 const clock = new THREE.Clock();
 
-const hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x334155, 0.85);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+scene.add(ambientLight);
+
+const hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x475569, 1.15);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
 sunLight.position.set(70, 110, 50);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(1024, 1024);
@@ -70,7 +73,7 @@ groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
 world.addBody(groundBody);
 
 /* ============================================================
-   3. GLB LOADER QUEUE + DRACO + AUTO-NORMALIZATION
+   3. GLB LOADER + ACCURATE REAL-WORLD NORMALIZER (STATIC & SKINNED)
    ============================================================ */
 const gltfLoader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
@@ -87,7 +90,7 @@ const assetLogLines = [];
 function logAsset(msg) {
   assetLogLines.push(msg);
   const el = document.getElementById('asset-log');
-  if (el) el.innerHTML = assetLogLines.slice(-18).join('<br>');
+  if (el) el.innerHTML = assetLogLines.slice(-24).join('<br>');
 }
 
 function updateLoadBanner() {
@@ -142,26 +145,63 @@ function pumpQueue() {
   }
 }
 
-function normalizeModel(object, targetMaxDim, fitAxis = 'max') {
-  const wrapper = new THREE.Group();
-  wrapper.add(object);
-  const box = new THREE.Box3().setFromObject(object);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
+// Measures true world bounding box for both static Meshes AND rigged SkinnedMeshes
+function computeExactWorldBox(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const temp = new THREE.Box3();
 
-  let refDim = Math.max(size.x, size.y, size.z);
-  if (fitAxis === 'height') refDim = size.y;
-  if (fitAxis === 'length') refDim = Math.max(size.x, size.z);
-  const scale = refDim > 0.0001 ? targetMaxDim / refDim : 1;
+  root.traverse((node) => {
+    if (!node.isMesh || !node.geometry) return;
+    if (node.isSkinnedMesh && typeof node.computeBoundingBox === 'function') {
+      if (node.skeleton) node.skeleton.update();
+      node.computeBoundingBox();
+      if (node.boundingBox && !node.boundingBox.isEmpty()) {
+        temp.copy(node.boundingBox).applyMatrix4(node.matrixWorld);
+        box.union(temp);
+        return;
+      }
+    }
+    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+    if (node.geometry.boundingBox && !node.geometry.boundingBox.isEmpty()) {
+      temp.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
+      box.union(temp);
+    }
+  });
+  return box;
+}
 
-  object.scale.setScalar(scale);
-  object.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+// Scales via a dedicated wrapper so the GLB's internal root scale is NEVER overwritten
+function normalizeModel(object, targetDim, fitAxis = 'max', modelYaw = 0) {
+  const outer = new THREE.Group();
+  const rotPivot = new THREE.Group();
+  const scalePivot = new THREE.Group();
 
-  if (fitAxis === 'length' && size.x > size.z * 1.15) {
-    object.rotation.y = Math.PI / 2;
+  scalePivot.add(object);
+  rotPivot.add(scalePivot);
+  outer.add(rotPivot);
+
+  const box1 = computeExactWorldBox(scalePivot);
+  const size1 = new THREE.Vector3();
+  box1.getSize(size1);
+
+  let refDim = Math.max(size1.x, size1.y, size1.z);
+  if (fitAxis === 'height') refDim = size1.y;
+  if (fitAxis === 'length') refDim = Math.max(size1.x, size1.z);
+
+  const factor = refDim > 0.0001 ? targetDim / refDim : 1;
+  scalePivot.scale.multiplyScalar(factor);
+
+  // Re-measure after scaling so feet/wheels sit flush on y = 0 and centered on X/Z
+  const box2 = computeExactWorldBox(scalePivot);
+  const center2 = new THREE.Vector3();
+  box2.getCenter(center2);
+  scalePivot.position.set(-center2.x, -box2.min.y, -center2.z);
+
+  if (fitAxis === 'length' && size1.x > size1.z * 1.15) {
+    rotPivot.rotation.y += Math.PI / 2;
   }
+  rotPivot.rotation.y += modelYaw;
 
   object.traverse((n) => {
     if (n.isMesh) {
@@ -169,7 +209,7 @@ function normalizeModel(object, targetMaxDim, fitAxis = 'max') {
       n.receiveShadow = true;
     }
   });
-  return wrapper;
+  return outer;
 }
 
 /* ============================================================
@@ -242,18 +282,212 @@ class AudioEngine {
 const audio = new AudioEngine();
 
 /* ============================================================
-   5. 16-BLOCK CITY GRID + TEMPLE, BHELPURI SHOP & THELA
+   5. PROCEDURAL MUMBAI TEXTURES (STOREFRONTS, SHUTTERS, DIVIDERS)
+   ============================================================ */
+const MUMBAI_SHOPS = [
+  { name: 'MUMBAI MEDICAL',       sub: '24 HRS CHEMIST & DRUGGIST', bg: '#065f46', accent: '#ffffff', badge: '+' },
+  { name: 'SHARMA CHAI & SNACKS', sub: 'SPECIAL CUTTING CHAI • VADA PAV', bg: '#c2410c', accent: '#fef08a', badge: '☕' },
+  { name: 'BHARAT KIRANA STORE',  sub: 'GROCERY • GRAINS • COLD DRINKS', bg: '#1d4ed8', accent: '#fde047', badge: '' },
+  { name: 'GANESH SWEETS',        sub: 'PURE GHEE MITHAI & FARSAN', bg: '#b91c1c', accent: '#fde68a', badge: '' },
+  { name: 'SHREE AUTO GARAGE',    sub: 'AUTO • BIKE • CAR REPAIR', bg: '#1e293b', accent: '#f97316', badge: '🔧' },
+  { name: 'ROYAL BAKERY',         sub: 'FRESH PAV • KHARI • CAKES', bg: '#7c2d12', accent: '#fef3c7', badge: '' },
+  { name: 'PRABHADEVI FLOWERS',   sub: 'MODAK • HAR • PUJA SAMAGRI', bg: '#d97706', accent: '#fffbeb', badge: '' },
+  { name: 'BOMBAY XEROX & NET',   sub: 'PRINT • LAMINATION • RECHARGE', bg: '#0f766e', accent: '#fef08a', badge: '' }
+];
+
+function createBuildingFacadeTexture(wallHex, floors) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Weathered Indian plaster wall
+  ctx.fillStyle = wallHex;
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Subtle monsoon weathering gradient near roof & ledges
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, 'rgba(30,25,20,0.22)');
+  grad.addColorStop(0.18, 'rgba(0,0,0,0)');
+  grad.addColorStop(0.85, 'rgba(0,0,0,0.06)');
+  grad.addColorStop(1, 'rgba(20,20,20,0.28)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 512);
+
+  const groundH = 128;
+  const upperH = 512 - groundH;
+  const floorPx = upperH / Math.max(1, floors - 1);
+
+  // Upper floor grilled windows, balconies & AC units
+  for (let f = 0; f < floors - 1; f++) {
+    const yTop = f * floorPx;
+
+    // Concrete floor chajja/ledge
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, yTop + floorPx - 8, 256, 8);
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(0, yTop + floorPx - 11, 256, 3);
+
+    for (let col = 0; col < 3; col++) {
+      const wx = 20 + col * 80;
+      const wy = yTop + floorPx * 0.2;
+      const ww = 54;
+      const wh = floorPx * 0.56;
+
+      // Window sunshade (chajja)
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(wx - 4, wy - 6, ww + 8, 6);
+
+      // Glass interior
+      ctx.fillStyle = (f + col) % 3 === 0 ? '#1e3a5f' : '#0f172a';
+      ctx.fillRect(wx, wy, ww, wh);
+
+      // Warm lit interior on occasional rooms
+      if ((f * 3 + col) % 5 === 0) {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+        ctx.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
+      }
+
+      // Window frame & Indian security grill bars
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      for (let gx = wx + 13; gx < wx + ww; gx += 13) {
+        ctx.beginPath(); ctx.moveTo(gx, wy); ctx.lineTo(gx, wy + wh); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+
+      // Occasional outdoor AC compressor box
+      if ((f + col) % 4 === 1) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(wx + ww + 3, wy + wh - 18, 16, 15);
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.arc(wx + ww + 11, wy + wh - 10, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  // Ground floor rolled corrugated metal shutters
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 512 - groundH, 256, groundH);
+  for (let s = 0; s < 2; s++) {
+    const sx = 16 + s * 120;
+    const sy = 512 - groundH + 22;
+    const sw = 104;
+    const sh = groundH - 24;
+    ctx.fillStyle = s === 0 ? '#64748b' : '#475569';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    for (let ry = sy + 6; ry < sy + sh; ry += 8) {
+      ctx.fillRect(sx, ry, sw, 2);
+    }
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(sx, sy, sw, sh);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSignboardTexture(shop) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = shop.bg;
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = shop.accent;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(6, 6, 500, 116);
+
+  ctx.fillStyle = shop.accent;
+  ctx.font = 'bold 38px sans-serif';
+  ctx.textAlign = 'center';
+  const title = shop.badge ? `${shop.badge} ${shop.name}` : shop.name;
+  ctx.fillText(title, 256, 62);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText(shop.sub, 256, 100);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createHazardStripeTexture(repeatX = 6) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, 128, 64);
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(64, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createDiversionSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, 256, 160);
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 240, 144);
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ROAD DIVERSION', 128, 56);
+  ctx.fillStyle = '#dc2626';
+  ctx.font = 'bold 44px sans-serif';
+  ctx.fillText('➜  SLOW', 128, 108);
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('BMC WORK IN PROGRESS', 128, 140);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBestBusSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = '#fef08a';
+  ctx.font = 'bold 28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('BEST BUS STOP', 128, 42);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/* ============================================================
+   6. 16-BLOCK MUMBAI CITY + STOREFRONTS, DIVIDERS & DIVERSIONS
    ============================================================ */
 const GRID_COUNT = 4;
 const BLOCK_SIZE = 34;
 const ROAD_WIDTH = 14;
-const CELL_STEP = BLOCK_SIZE + ROAD_WIDTH;
-const CITY_SPAN = GRID_COUNT * CELL_STEP;
-const HALF_CITY = CITY_SPAN / 2;
+const CELL_STEP = BLOCK_SIZE + ROAD_WIDTH; // 48m
+const CITY_SPAN = GRID_COUNT * CELL_STEP;  // 192m
+const HALF_CITY = CITY_SPAN / 2;           // 96m
 
 const staticColliders = [];
 const interactables = [];
 const roadCoords = [];
+const speedBreakers = [];
+const blinkingBeacons = [];
 
 function addStaticBoxCollider(x, y, z, w, h, d) {
   const body = new CANNON.Body({
@@ -265,37 +499,269 @@ function addStaticBoxCollider(x, y, z, w, h, d) {
   staticColliders.push({ x, z, w, d });
 }
 
+function buildIndianBuilding(x, z, w, h, d, wallHex, shopData, shopSide) {
+  const floors = Math.max(2, Math.round(h / 3.4));
+  const facadeTex = createBuildingFacadeTexture(wallHex, floors);
+  const wallMat = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.82 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+
+  const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat]);
+  bldg.position.set(x, h / 2 + 0.26, z);
+  bldg.castShadow = true;
+  bldg.receiveShadow = true;
+  scene.add(bldg);
+  addStaticBoxCollider(x, h / 2, z, w, h, d);
+
+  // Rooftop parapet trim
+  const parapet = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.3, 0.55, d + 0.3),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 })
+  );
+  parapet.position.set(x, h + 0.5, z);
+  scene.add(parapet);
+
+  // Classic Mumbai rooftop blue Sintex water tank + black backup tank
+  const tankBlue = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 0.95, 1.55, 12),
+    new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 })
+  );
+  tankBlue.position.set(x - w * 0.2, h + 1.3, z - d * 0.15);
+  scene.add(tankBlue);
+
+  const tankBlack = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.75, 1.25, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 })
+  );
+  tankBlack.position.set(x + w * 0.18, h + 1.15, z + d * 0.15);
+  scene.add(tankBlack);
+
+  // Ground-floor Mumbai Storefront Signboard + Corrugated Awning
+  if (shopData) {
+    const signTex = createSignboardTexture(shopData);
+    const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.4 });
+    const awningMat = new THREE.MeshStandardMaterial({ color: shopData.bg, roughness: 0.7 });
+
+    const signW = Math.min(w, d) * 0.78;
+    const signMesh = new THREE.Mesh(new THREE.BoxGeometry(signW, 1.15, 0.22), signMat);
+    const awningMesh = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.4, 0.12, 1.35), awningMat);
+
+    // shopSide: 'N' (-Z), 'S' (+Z), 'E' (+X), 'W' (-X)
+    if (shopSide === 'E') {
+      signMesh.rotation.y = Math.PI / 2;
+      signMesh.position.set(x + w / 2 + 0.14, 3.6, z);
+      awningMesh.rotation.set(0, Math.PI / 2, -0.2);
+      awningMesh.position.set(x + w / 2 + 0.65, 2.85, z);
+    } else if (shopSide === 'W') {
+      signMesh.rotation.y = -Math.PI / 2;
+      signMesh.position.set(x - w / 2 - 0.14, 3.6, z);
+      awningMesh.rotation.set(0, -Math.PI / 2, -0.2);
+      awningMesh.position.set(x - w / 2 - 0.65, 2.85, z);
+    } else if (shopSide === 'N') {
+      signMesh.rotation.y = Math.PI;
+      signMesh.position.set(x, 3.6, z - d / 2 - 0.14);
+      awningMesh.rotation.set(-0.2, Math.PI, 0);
+      awningMesh.position.set(x, 2.85, z - d / 2 - 0.65);
+    } else {
+      signMesh.position.set(x, 3.6, z + d / 2 + 0.14);
+      awningMesh.rotation.x = 0.2;
+      awningMesh.position.set(x, 2.85, z + d / 2 + 0.65);
+    }
+    scene.add(signMesh, awningMesh);
+  }
+}
+
+function buildTempleGate(x, y, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+
+  const saffron = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.6 });
+  const cream = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.65 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.3 });
+
+  [-3.2, 3.2].forEach((px) => {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.2, 0.9), cream);
+    pillar.position.set(px, 2.6, 0);
+    pillar.castShadow = true;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.2, 4), gold);
+    cap.position.set(px, 5.8, 0);
+    g.add(pillar, cap);
+  });
+
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(7.8, 1.3, 1.1), saffron);
+  beam.position.set(0, 4.9, 0);
+  beam.castShadow = true;
+  const kalash = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 8), gold);
+  kalash.position.set(0, 6.4, 0);
+  g.add(beam, kalash);
+  scene.add(g);
+}
+
+function buildBestBusStop(x, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.26, z);
+  g.rotation.y = rotY;
+
+  const red = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 });
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.2, 1.8), red);
+  roof.position.set(0, 2.55, 0);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.1, 0.12), steel);
+  back.position.set(0, 1.25, -0.78);
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 0.55), steel);
+  bench.position.set(0, 0.55, -0.35);
+
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 0.55, 0.14),
+    new THREE.MeshStandardMaterial({ map: createBestBusSignTexture() })
+  );
+  sign.position.set(0, 2.85, 0.85);
+
+  [-1.9, 1.9].forEach((px) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.55, 8), steel);
+    post.position.set(px, 1.27, 0.65);
+    g.add(post);
+  });
+
+  g.add(roof, back, bench, sign);
+  scene.add(g);
+}
+
+function buildRoadDiversion(x, z, rotY, hazardMat, signMat) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+  // Two yellow-black BMC / Mumbai Police barricades angled to funnel traffic
+  [-1.3, 1.3].forEach((bx, idx) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 0.18), hazardMat);
+    bar.position.set(bx, 0.72, idx * 0.55);
+    bar.rotation.y = -0.25;
+    bar.castShadow = true;
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6), legMat);
+    legL.position.set(bx - 0.85, 0.55, idx * 0.55);
+    const legR = legL.clone();
+    legR.position.x = bx + 0.85;
+    g.add(bar, legL, legR);
+  });
+
+  // Blinking amber beacon on barricade
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  beacon.position.set(-1.3, 1.28, 0);
+  g.add(beacon);
+  blinkingBeacons.push(beacon);
+
+  // Orange & white traffic cones
+  [-2.6, 0, 2.7].forEach((cx, i) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 10), coneMat);
+    cone.position.set(cx, 0.36, 1.3 + i * 0.35);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.14, 10), whiteMat);
+    band.position.set(cx, 0.42, 1.3 + i * 0.35);
+    g.add(cone, band);
+  });
+
+  // ROAD DIVERSION metal board
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), legMat);
+  pole.position.set(0, 1.1, -0.6);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.05, 0.08), signMat);
+  board.position.set(0, 1.85, -0.55);
+  g.add(pole, board);
+
+  scene.add(g);
+  addStaticBoxCollider(x, 0.7, z, 3.2, 1.4, 1.6);
+}
+
+function addOverheadWire(p1, p2, mat) {
+  const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+  mid.y -= 1.15; // realistic cable sag
+  const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+  const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(10));
+  scene.add(new THREE.Line(geo, mat));
+}
+
 function buildCityBase() {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(CITY_SPAN + 120, CITY_SPAN + 120),
-    new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.92 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const dashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const hazardMatDivider = new THREE.MeshStandardMaterial({ map: createHazardStripeTexture(10), roughness: 0.75 });
+  const hazardMatShort = new THREE.MeshStandardMaterial({ map: createHazardStripeTexture(4), roughness: 0.7 });
+  const diversionSignMat = new THREE.MeshStandardMaterial({ map: createDiversionSignTexture(), roughness: 0.45 });
+  const zebraMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x0f172a });
+
   for (let i = 0; i <= GRID_COUNT; i++) {
-    const pos = -HALF_CITY + i * CELL_STEP;
-    roadCoords.push(pos);
+    roadCoords.push(-HALF_CITY + i * CELL_STEP);
+  }
 
-    for (let s = -HALF_CITY; s < HALF_CITY; s += 8) {
-      const dashH = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.25), dashMat);
-      dashH.rotation.x = -Math.PI / 2;
-      dashH.position.set(s + 2, 0.02, pos);
-      scene.add(dashH);
+  // Yellow-black road dividers + speed breakers + zebra crossings along straight stretches
+  for (let r = 0; r < roadCoords.length; r++) {
+    const rc = roadCoords[r];
+    for (let seg = 0; seg < GRID_COUNT; seg++) {
+      const segCenter = -HALF_CITY + seg * CELL_STEP + CELL_STEP / 2;
 
-      const dashV = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 3.6), dashMat);
-      dashV.rotation.x = -Math.PI / 2;
-      dashV.position.set(pos, 0.02, s + 2);
-      scene.add(dashV);
+      // Concrete yellow-black road divider (leaves intersections wide open)
+      const divH = new THREE.Mesh(new THREE.BoxGeometry(28, 0.48, 0.45), hazardMatDivider);
+      divH.position.set(segCenter, 0.24, rc);
+      divH.castShadow = true;
+      scene.add(divH);
+
+      const divV = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.48, 28), hazardMatDivider);
+      divV.position.set(rc, 0.24, segCenter);
+      divV.castShadow = true;
+      scene.add(divV);
+
+      // Speed breakers on main inner roads (with live suspension bounce!)
+      if (r >= 1 && r <= 3 && (seg + r) % 2 === 0) {
+        const sbV = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.16, 1.0), hazardMatShort);
+        sbV.position.set(rc, 0.08, segCenter);
+        scene.add(sbV);
+        speedBreakers.push({ x: rc, z: segCenter, hw: 6.5, hd: 0.85 });
+      }
+      if (r >= 1 && r <= 3 && (seg + r) % 2 === 1) {
+        const sbH = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.16, 12.8), hazardMatShort);
+        sbH.position.set(segCenter, 0.08, rc);
+        scene.add(sbH);
+        speedBreakers.push({ x: segCenter, z: rc, hw: 0.85, hd: 6.5 });
+      }
+
+      // Zebra crossings near inner intersections
+      if (r >= 1 && r <= 3) {
+        for (let zOff = -4.5; zOff <= 4.5; zOff += 1.8) {
+          const zBar = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 2.2), zebraMat);
+          zBar.rotation.x = -Math.PI / 2;
+          zBar.position.set(rc + zOff, 0.02, segCenter - 15.5);
+          scene.add(zBar);
+        }
+      }
     }
   }
 
-  const facades = [0xf59e0b, 0xef4444, 0x38bdf8, 0xfde68a, 0xfb923c, 0xa7f3d0, 0xe2e8f0, 0xfda4af];
+  // Place 3 authentic Mumbai BMC Road Diversions on outer/side lanes (clear of AI traffic lines)
+  buildRoadDiversion(4.2, -26, 0, hazardMatShort, diversionSignMat);
+  buildRoadDiversion(-24, 4.2, Math.PI / 2, hazardMatShort, diversionSignMat);
+  buildRoadDiversion(44.2, 24, Math.PI, hazardMatShort, diversionSignMat);
+
+  // Warm Mumbai residential & market plaster palette
+  const plasterColors = ['#f5d0a9', '#e8b490', '#f3e5ab', '#d8b4a0', '#c7d9e5', '#f2c6b6', '#e2d4ba', '#d7e3cc'];
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
 
   let blockIdx = 0;
+  let shopIdx = 0;
+
   for (let gx = 0; gx < GRID_COUNT; gx++) {
     for (let gz = 0; gz < GRID_COUNT; gz++) {
       const cx = -HALF_CITY + gx * CELL_STEP + CELL_STEP / 2;
@@ -307,7 +773,7 @@ function buildCityBase() {
       scene.add(slab);
 
       if (gx === 1 && gz === 1) {
-        // Shree Siddhivinayak Temple Plaza
+        // Shree Siddhivinayak Ganapati Temple Plaza + Ornate Temple Gate
         const plaza = new THREE.Mesh(
           new THREE.BoxGeometry(BLOCK_SIZE - 1, 0.34, BLOCK_SIZE - 1),
           new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
@@ -315,71 +781,59 @@ function buildCityBase() {
         plaza.position.set(cx, 0.17, cz);
         plaza.receiveShadow = true;
         scene.add(plaza);
-        spawnLandmark(ASSETS.landmarks.temple, cx, 0.34, cz, 0, 'temple');
-        addStaticBoxCollider(cx, 6, cz, 16, 12, 16);
+
+        spawnLandmark(ASSETS.landmarks.temple, cx - 1, 0.34, cz, 0, 'temple');
+        addStaticBoxCollider(cx - 1, 6, cz, 14, 12, 14);
+        buildTempleGate(cx + 15.2, 0.34, cz, Math.PI / 2);
       } else {
-        const bHeight = 8 + ((blockIdx * 7) % 14);
-        const mainBldg = new THREE.Mesh(
-          new THREE.BoxGeometry(14, bHeight, 14),
-          new THREE.MeshStandardMaterial({ color: facades[blockIdx % facades.length], roughness: 0.78 })
-        );
-        mainBldg.position.set(cx - 5, bHeight / 2 + 0.26, cz - 5);
-        mainBldg.castShadow = true;
-        mainBldg.receiveShadow = true;
-        scene.add(mainBldg);
-        addStaticBoxCollider(cx - 5, bHeight / 2, cz - 5, 14, bHeight, 14);
+        // Primary Mumbai apartment + ground-floor shopfront
+        const h1 = 10 + ((blockIdx * 5) % 12);
+        const shop1 = MUMBAI_SHOPS[shopIdx++ % MUMBAI_SHOPS.length];
+        buildIndianBuilding(cx - 6, cz - 6, 14, h1, 14, plasterColors[blockIdx % plasterColors.length], shop1, 'W');
 
-        const tank = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a })
-        );
-        tank.position.set(cx - 5, bHeight + 1.1, cz - 5);
-        scene.add(tank);
-
-        // Place your uploaded Bhelpuri Shop & Street Food Thelas across central blocks
+        // Central Market Blocks: place real 3D Bhelpuri Shop & Street Food Thelas alongside Mumbai storefronts
         if (gx === 2 && gz === 1) {
-          spawnLandmark(ASSETS.landmarks.bhelpuri, cx + 8, 0.26, cz + 8, -Math.PI / 2, 'shop');
-          spawnFoodStall(cx + 12, 0.26, cz - 6, 'Eat Chaat & Vada Pav (+35 HP, ₹60)');
+          // Right across from Temple — Mumbai Medical + Bhelpuri Shop + Street Food Thela
+          buildIndianBuilding(cx + 7, cz - 7, 12, 11, 12, '#f3e5ab', MUMBAI_SHOPS[0], 'W'); // Mumbai Medical
+          spawnLandmark(ASSETS.landmarks.bhelpuri, cx - 8, 0.26, cz + 9, -Math.PI / 2, 'shop');
+          spawnFoodStall(cx - 12.5, 0.26, cz + 1, 'Eat Vada Pav & Chaat (+35 HP, ₹60)');
+          buildBestBusStop(cx + 14.5, cz + 8, Math.PI / 2);
         } else if (gx === 1 && gz === 2) {
-          spawnLandmark(ASSETS.landmarks.bhelpuri, cx + 7, 0.26, cz + 7, Math.PI, 'shop');
+          buildIndianBuilding(cx + 7, cz + 7, 12, 13, 12, '#f5d0a9', MUMBAI_SHOPS[1], 'E'); // Sharma Chai & Snacks
+          spawnLandmark(ASSETS.landmarks.bhelpuri, cx - 7, 0.26, cz + 9, Math.PI, 'shop');
         } else if (gx === 2 && gz === 2) {
-          spawnFoodStall(cx - 11, 0.26, cz + 11, 'Eat Street Food (+35 HP, ₹60)');
-          const sub = new THREE.Mesh(
-            new THREE.BoxGeometry(11, 6, 10),
-            new THREE.MeshStandardMaterial({ color: facades[(blockIdx + 2) % facades.length], roughness: 0.8 })
-          );
-          sub.position.set(cx + 8, 3.26, cz + 8);
-          sub.castShadow = true;
-          sub.receiveShadow = true;
-          scene.add(sub);
-          addStaticBoxCollider(cx + 8, 3, cz + 8, 11, 6, 10);
+          // Spawn block — Royal Bakery + Street Food Thela + BEST Bus Stop
+          buildIndianBuilding(cx + 7, cz + 7, 13, 12, 12, '#e8b490', MUMBAI_SHOPS[5], 'W'); // Royal Bakery
+          spawnFoodStall(cx - 12.2, 0.26, cz + 10, 'Eat Mumbai Street Food (+35 HP, ₹60)');
+          buildBestBusStop(cx - 14.6, cz - 3, -Math.PI / 2);
         } else {
-          const sH = 5 + (blockIdx % 5);
-          const sub = new THREE.Mesh(
-            new THREE.BoxGeometry(11, sH, 10),
-            new THREE.MeshStandardMaterial({ color: facades[(blockIdx + 3) % facades.length], roughness: 0.8 })
-          );
-          sub.position.set(cx + 8, sH / 2 + 0.26, cz + 8);
-          sub.castShadow = true;
-          sub.receiveShadow = true;
-          scene.add(sub);
-          addStaticBoxCollider(cx + 8, sH / 2, cz + 8, 11, sH, 10);
+          const h2 = 7 + ((blockIdx * 3) % 9);
+          const shop2 = MUMBAI_SHOPS[shopIdx++ % MUMBAI_SHOPS.length];
+          buildIndianBuilding(cx + 7, cz + 7, 13, h2, 12, plasterColors[(blockIdx + 3) % plasterColors.length], shop2, 'E');
         }
       }
 
-      const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.12, 0.16, 6.5, 8),
-        new THREE.MeshStandardMaterial({ color: 0x334155 })
+      // Street light poles + overhead tangled electric wires across block corners
+      const pA = new THREE.Vector3(cx + BLOCK_SIZE / 2 - 1, 6.2, cz + BLOCK_SIZE / 2 - 1);
+      const pB = new THREE.Vector3(cx - BLOCK_SIZE / 2 + 1, 6.2, cz + BLOCK_SIZE / 2 - 1);
+      [pA, pB].forEach((p) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 6.4, 8), poleMat);
+        pole.position.set(p.x, 3.2, p.z);
+        scene.add(pole);
+      });
+      addOverheadWire(pA, pB, wireMat);
+      addOverheadWire(
+        new THREE.Vector3(pA.x, pA.y - 0.35, pA.z),
+        new THREE.Vector3(pB.x, pB.y - 0.35, pB.z),
+        wireMat
       );
-      pole.position.set(cx + BLOCK_SIZE / 2 - 1, 3.3, cz + BLOCK_SIZE / 2 - 1);
-      scene.add(pole);
 
       blockIdx++;
     }
   }
 
-  // Indian IPS Officer at Central Prabhadevi Chowk
-  spawnStaticNPC(ASSETS.ipsOfficer, -11, 0.26, -11, Math.PI / 4);
+  // Indian IPS Officer stationed at Prabhadevi Chowk / Temple Gate (exact 1.82m height!)
+  spawnStaticNPC(ASSETS.ipsOfficer, -9.2, 0.26, -15, Math.PI / 3);
 }
 
 function createFallbackLandmark(type, size) {
@@ -387,12 +841,12 @@ function createFallbackLandmark(type, size) {
   if (type === 'temple') {
     const base = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
     base.position.y = 3;
-    const dome = new THREE.Mesh(new THREE.ConeGeometry(5, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.4, roughness: 0.3 }));
+    const dome = new THREE.Mesh(new THREE.ConeGeometry(5, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
     dome.position.y = 10;
     g.add(base, dome);
   } else {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(size * 0.7, 3.2, size * 0.6), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
-    box.position.y = 1.6;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(size * 0.9, size, size * 0.8), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+    box.position.y = size / 2;
     g.add(box);
   }
   return g;
@@ -409,7 +863,7 @@ function spawnLandmark(cfg, x, y, z, rotY, type) {
   loadGLBQueued(cfg.file).then((gltf) => {
     if (!gltf) return;
     holder.remove(fallback);
-    holder.add(normalizeModel(gltf.scene.clone(true), cfg.size, 'max'));
+    holder.add(normalizeModel(gltf.scene.clone(true), cfg.size, cfg.axis || 'max'));
   });
 }
 
@@ -433,7 +887,7 @@ function spawnFoodStall(x, y, z, label) {
 }
 
 /* ============================================================
-   6. 3D IN-HAND IPHONE PROP (apple_iphone_11_max_pro__free.glb)
+   7. 3D IN-HAND IPHONE PROP
    ============================================================ */
 const phone3D = new THREE.Group();
 phone3D.position.set(-0.32, -0.22, -0.75);
@@ -447,14 +901,19 @@ loadGLBQueued(ASSETS.landmarks.iphone).then((gltf) => {
 });
 
 /* ============================================================
-   7. PLAYER CHARACTER (indian_man.glb + Idle / Walk / Run)
+   8. PLAYER CHARACTER (indian_man.glb — True 1.76m Height)
    ============================================================ */
 const playerState = {
   group: new THREE.Group(),
   mixer: null,
   actions: {},
+  hasRealWalk: false,
+  hasRealRun: false,
   currentAnim: null,
-  pos: new THREE.Vector3(10, 0.26, 12),
+  bones: {},
+  baseBoneRot: new Map(),
+  walkPhase: 0,
+  pos: new THREE.Vector3(8.5, 0.26, 12),
   yaw: 0,
   mode: 'foot',
   vehicle: null,
@@ -464,12 +923,49 @@ const playerState = {
 
 function createFallbackHuman(shirtColor = 0x3b82f6) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.72, 6, 12), new THREE.MeshStandardMaterial({ color: shirtColor }));
-  body.position.y = 0.95;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshStandardMaterial({ color: 0xc68642 }));
-  head.position.y = 1.56;
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.72, 6, 12), new THREE.MeshStandardMaterial({ color: shirtColor }));
+  body.position.y = 0.92;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), new THREE.MeshStandardMaterial({ color: 0xc68642 }));
+  head.position.y = 1.55;
   g.add(body, head);
   return g;
+}
+
+function stripRootXZMotion(clip) {
+  const cleaned = clip.clone();
+  cleaned.tracks = cleaned.tracks.map((track) => {
+    if (/\.position$/i.test(track.name) && /(hips|pelvis|root)/i.test(track.name)) {
+      const t = track.clone();
+      const vals = t.values;
+      const x0 = vals[0], z0 = vals[2];
+      for (let i = 0; i < vals.length; i += 3) {
+        vals[i] = x0;
+        vals[i + 2] = z0;
+      }
+      return t;
+    }
+    return track;
+  });
+  return cleaned;
+}
+
+function cacheProceduralBones(root) {
+  const b = playerState.bones;
+  root.traverse((n) => {
+    if (!n.isBone) return;
+    const nm = n.name.toLowerCase();
+    const isLeft = /left|_l\b|\.l\b|mixamorigleft/.test(nm);
+    const isRight = /right|_r\b|\.r\b|mixamorigright/.test(nm);
+    if (!b.lThigh && isLeft && /(upleg|thigh)/.test(nm)) b.lThigh = n;
+    if (!b.rThigh && isRight && /(upleg|thigh)/.test(nm)) b.rThigh = n;
+    if (!b.lCalf && isLeft && /(calf|shin|\bleg\b)/.test(nm) && !/upleg/.test(nm)) b.lCalf = n;
+    if (!b.rCalf && isRight && /(calf|shin|\bleg\b)/.test(nm) && !/upleg/.test(nm)) b.rCalf = n;
+    if (!b.lArm && isLeft && /(upperarm|\barm\b)/.test(nm) && !/forearm/.test(nm)) b.lArm = n;
+    if (!b.rArm && isRight && /(upperarm|\barm\b)/.test(nm) && !/forearm/.test(nm)) b.rArm = n;
+  });
+  Object.values(b).forEach((bone) => {
+    if (bone) playerState.baseBoneRot.set(bone, bone.rotation.clone());
+  });
 }
 
 function initPlayer() {
@@ -481,35 +977,105 @@ function initPlayer() {
   loadGLBQueued(ASSETS.player).then((gltf) => {
     if (!gltf) return;
     playerState.group.remove(fallback);
-    const model = normalizeModel(gltf.scene, 1.76, 'height');
-    playerState.group.add(model);
 
-    if (gltf.animations && gltf.animations.length > 0) {
+    const clips = gltf.animations || [];
+    if (clips.length > 0) {
       playerState.mixer = new THREE.AnimationMixer(gltf.scene);
-      const clips = gltf.animations;
-      const findClip = (regex, idx) => clips.find((c) => regex.test(c.name)) || clips[idx] || clips[0];
+      clips.forEach((c, i) => logAsset(`🎞️ [${i}] "${c.name}" (${c.duration.toFixed(1)}s)`));
 
-      playerState.actions.idle = playerState.mixer.clipAction(findClip(/idle|stand|breath/i, 0));
-      playerState.actions.walk = playerState.mixer.clipAction(findClip(/walk/i, 1));
-      playerState.actions.run  = playerState.mixer.clipAction(findClip(/run|sprint|jog/i, 2));
+      const idleClip = clips.find((c) => /idle|stand|breath|wait/i.test(c.name)) || clips[0];
+      const walkClip = clips.find((c) => /walk|strut|march/i.test(c.name) && !/run|idle|turn|back/i.test(c.name))
+                    || clips.find((c) => /walk/i.test(c.name));
+      const runClip  = clips.find((c) => /run|sprint|jog|dash/i.test(c.name));
+
+      const makeAction = (clip) => {
+        const a = playerState.mixer.clipAction(stripRootXZMotion(clip));
+        a.setLoop(THREE.LoopRepeat, Infinity);
+        a.clampWhenFinished = false;
+        return a;
+      };
+
+      playerState.actions.idle = makeAction(idleClip);
+      if (walkClip) {
+        playerState.actions.walk = makeAction(walkClip);
+        playerState.hasRealWalk = true;
+      }
+      if (runClip) {
+        playerState.actions.run = makeAction(runClip);
+        playerState.hasRealRun = true;
+      } else if (walkClip) {
+        playerState.actions.run = playerState.actions.walk;
+        playerState.hasRealRun = true;
+      }
+
+      // Apply frame 0 of idle pose BEFORE measuring height so feet touch ground cleanly
       playPlayerAnim('idle');
+      playerState.mixer.update(0.01);
+    } else {
+      logAsset('🎞️ No clips in indian_man.glb — procedural walk active');
     }
+
+    const model = normalizeModel(gltf.scene, 1.76, 'height', 0);
+    playerState.group.add(model);
+    cacheProceduralBones(gltf.scene);
   });
 }
 
 function playPlayerAnim(name) {
-  if (!playerState.mixer || playerState.currentAnim === name) return;
+  if (!playerState.mixer) return;
   const next = playerState.actions[name];
   if (!next) return;
-  if (playerState.currentAnim && playerState.actions[playerState.currentAnim]) {
-    playerState.actions[playerState.currentAnim].fadeOut(0.18);
+
+  const prev = playerState.currentAnim ? playerState.actions[playerState.currentAnim] : null;
+  if (prev === next) {
+    next.setEffectiveTimeScale(name === 'run' && !playerState.hasRealRun ? 1.45 : 1.0);
+    if (!next.isRunning()) next.play();
+    playerState.currentAnim = name;
+    return;
   }
-  next.reset().fadeIn(0.18).play();
+
+  next.stopFading();
+  next.enabled = true;
+  next.setEffectiveTimeScale(name === 'run' && playerState.actions.run === playerState.actions.walk ? 1.45 : 1.0);
+  next.setEffectiveWeight(1);
+  next.reset().play();
+
+  if (prev) prev.crossFadeTo(next, 0.2, false);
   playerState.currentAnim = name;
 }
 
+function applyProceduralWalk(dt, moveMag, sprinting) {
+  const b = playerState.bones;
+  if (moveMag > 0.08) {
+    playerState.walkPhase += dt * (sprinting ? 13.5 : 8.5);
+    const amp = sprinting ? 0.65 : 0.42;
+    const s = Math.sin(playerState.walkPhase);
+
+    if (b.lThigh && b.rThigh) {
+      b.lThigh.rotation.x = playerState.baseBoneRot.get(b.lThigh).x + s * amp;
+      b.rThigh.rotation.x = playerState.baseBoneRot.get(b.rThigh).x - s * amp;
+      if (b.lCalf && b.rCalf) {
+        b.lCalf.rotation.x = playerState.baseBoneRot.get(b.lCalf).x + Math.max(0, -s) * amp * 1.1;
+        b.rCalf.rotation.x = playerState.baseBoneRot.get(b.rCalf).x + Math.max(0, s) * amp * 1.1;
+      }
+      if (b.lArm && b.rArm) {
+        b.lArm.rotation.x = playerState.baseBoneRot.get(b.lArm).x - s * amp * 0.7;
+        b.rArm.rotation.x = playerState.baseBoneRot.get(b.rArm).x + s * amp * 0.7;
+      }
+    }
+    playerState.group.position.y = playerState.pos.y + Math.abs(Math.sin(playerState.walkPhase)) * (sprinting ? 0.08 : 0.045);
+  } else {
+    Object.values(b).forEach((bone) => {
+      if (!bone) return;
+      const base = playerState.baseBoneRot.get(bone);
+      bone.rotation.x = THREE.MathUtils.lerp(bone.rotation.x, base.x, Math.min(1, dt * 10));
+    });
+    playerState.group.position.y = playerState.pos.y;
+  }
+}
+
 /* ============================================================
-   8. DRIVABLE VEHICLES (Auto-Rickshaw, Scorpio-N, Tata Truck)
+   9. DRIVABLE VEHICLES + SAFE WHEELS + SUSPENSION BOUNCE
    ============================================================ */
 const vehicles = [];
 
@@ -535,10 +1101,47 @@ function createFallbackVehicle(cfg) {
   return g;
 }
 
+function detectSafeWheels(vehicleGroup, vehicleLength) {
+  vehicleGroup.updateMatrixWorld(true);
+  const wheelNameRe = /(^|[^a-z])(wheel|tyre|tire)([^a-z]|$)/i;
+  const excludeRe = /(steer|arch|well|body|chassis|door|hood|bonnet|boot|trunk|roof|trim|primary|mirror|glass|window|seat|interior|bumper|fender|spare|light|lamp|grille|axle|brake|caliper|disc|hub|mud)/i;
+
+  const found = [];
+  const front = [];
+  const nodePos = new THREE.Vector3();
+  const boxCenter = new THREE.Vector3();
+  const boxSize = new THREE.Vector3();
+  const groupOrigin = new THREE.Vector3();
+  vehicleGroup.getWorldPosition(groupOrigin);
+
+  vehicleGroup.traverse((node) => {
+    if (!node.name || !wheelNameRe.test(node.name) || excludeRe.test(node.name)) return;
+    let p = node.parent;
+    while (p) { if (found.includes(p)) return; p = p.parent; }
+
+    const box = new THREE.Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    box.getSize(boxSize);
+    box.getCenter(boxCenter);
+    node.getWorldPosition(nodePos);
+
+    const maxDim = Math.max(boxSize.x, boxSize.y, boxSize.z);
+    const localCenterY = boxCenter.y - groupOrigin.y;
+    const pivotOffset = nodePos.distanceTo(boxCenter);
+
+    if (maxDim > 0.22 && maxDim < vehicleLength * 0.34 && localCenterY < 0.95 && pivotOffset < 0.18) {
+      found.push(node);
+      if (/(front|_fr|_fl|\bfr\b|\bfl\b)/i.test(node.name)) front.push(node);
+    }
+  });
+  return { wheels: found, frontWheels: front };
+}
+
 function spawnVehicle(key, x, z, yaw = 0, isAI = false) {
   const cfg = ASSETS.vehicles[key] || ASSETS.vehicles.auto;
   const group = new THREE.Group();
-  group.position.set(x, 0.1, z);
+  group.rotation.order = 'YXZ'; // Allows clean local pitch on speed-breakers!
+  group.position.set(x, 0.08, z);
   group.rotation.y = yaw;
 
   const fallback = createFallbackVehicle(cfg);
@@ -558,15 +1161,12 @@ function spawnVehicle(key, x, z, yaw = 0, isAI = false) {
   world.addBody(body);
 
   const v = {
-    key,
-    cfg,
-    group,
-    body,
-    speed: 0,
-    yaw,
-    isAI,
-    wheels: [],
-    frontWheels: []
+    key, cfg, group, body,
+    speed: 0, yaw, isAI,
+    bounceY: 0, bounceVel: 0,
+    pitch: 0, pitchVel: 0,
+    lastBumpTime: 0,
+    wheels: [], frontWheels: []
   };
   vehicles.push(v);
 
@@ -574,40 +1174,37 @@ function spawnVehicle(key, x, z, yaw = 0, isAI = false) {
     if (!gltf) return;
     group.remove(fallback);
     const cloned = gltf.scene.clone(true);
-    const norm = normalizeModel(cloned, cfg.length, 'length');
+    const norm = normalizeModel(cloned, cfg.length, 'length', cfg.modelYaw || 0);
     group.add(norm);
 
-    cloned.traverse((node) => {
-      if (/wheel|tyre|tire|rim/i.test(node.name)) {
-        v.wheels.push(node);
-        if (/front|fr|fl|_f/i.test(node.name)) v.frontWheels.push(node);
-      }
-    });
+    const detected = detectSafeWheels(norm, cfg.length);
+    v.wheels = detected.wheels;
+    v.frontWheels = detected.frontWheels;
   });
 
   return v;
 }
 
 function spawnStarterFleet() {
-  // Parked starter fleet right near spawn
-  spawnVehicle('auto',     6, 12, 0,       false);
-  spawnVehicle('scorpio',  6, 22, 0,       false);
-  spawnVehicle('truck',   -6, 26, Math.PI, false);
+  // Parked cleanly in driving lanes near spawn (not clipping the sidewalk)
+  spawnVehicle('auto',     3.8, 12, 0,       false);
+  spawnVehicle('scorpio',  3.8, 22, 0,       false);
+  spawnVehicle('truck',   -3.8, 24, Math.PI, false);
 
-  // AI Traffic cruising city roads
-  const aiTypes = ['auto', 'scorpio', 'auto', 'truck', 'scorpio', 'auto'];
-  aiTypes.forEach((type, idx) => {
-    const road = roadCoords[idx % roadCoords.length];
-    const horizontal = idx % 2 === 0;
-    const x = horizontal ? -HALF_CITY + 12 + idx * 18 : road + 3.2;
-    const z = horizontal ? road + 3.2 : -HALF_CITY + 14 + idx * 16;
-    const yaw = horizontal ? Math.PI / 2 : 0;
-    spawnVehicle(type, x, z, yaw, true);
-  });
+  // AI Traffic cruising city roads in proper lanes
+  const aiSpecs = [
+    { type: 'auto',    x: -44.5, z: -20, yaw: 0 },
+    { type: 'scorpio', x:  44.5, z:  10, yaw: Math.PI },
+    { type: 'auto',    x: -10,   z: -44.5, yaw: Math.PI / 2 },
+    { type: 'truck',   x:  15,   z:  51.5, yaw: Math.PI / 2 },
+    { type: 'scorpio', x: -51.5, z:  30, yaw: Math.PI },
+    { type: 'auto',    x:  51.5, z: -30, yaw: 0 }
+  ];
+  aiSpecs.forEach((s) => spawnVehicle(s.type, s.x, s.z, s.yaw, true));
 }
 
 /* ============================================================
-   9. AI PEDESTRIANS & STATIC IPS OFFICER
+   10. AI PEDESTRIANS & STATIC IPS OFFICER (REALISTIC PROPORTIONS)
    ============================================================ */
 const pedestrians = [];
 const npcMixers = [];
@@ -629,13 +1226,12 @@ function spawnStaticNPC(cfg, x, y, z, yaw) {
 
 function spawnPedestrians() {
   const colors = [0xec4899, 0x10b981, 0x6366f1];
-  // Spawn 2 instances of each uploaded NPC across different sidewalks
   const crowdList = [...ASSETS.npcs, ...ASSETS.npcs];
 
   crowdList.forEach((cfg, i) => {
     const road = roadCoords[1 + (i % 3)];
-    const x = road + (i % 2 === 0 ? 8.2 : -8.2);
-    const z = -65 + i * 24;
+    const x = road + (i % 2 === 0 ? 8.5 : -8.5);
+    const z = -62 + i * 24;
 
     const group = new THREE.Group();
     group.position.set(x, 0.26, z);
@@ -657,22 +1253,45 @@ function spawnPedestrians() {
       if (!gltf) return;
       group.remove(fb);
       const clone = SkeletonUtils.clone(gltf.scene);
-      group.add(normalizeModel(clone, cfg.height, 'height'));
+
       if (gltf.animations && gltf.animations.length > 0) {
         const mixer = new THREE.AnimationMixer(clone);
-        mixer.clipAction(gltf.animations[0]).play();
+        const clip = gltf.animations.find((c) => /walk/i.test(c.name)) || gltf.animations[0];
+        mixer.clipAction(stripRootXZMotion(clip)).play();
+        mixer.update(0.01);
         npcMixers.push(mixer);
         ped.hasAnim = true;
       }
+
+      group.add(normalizeModel(clone, cfg.height, 'height'));
     });
   });
 }
 
 /* ============================================================
-   10. INPUT SYSTEM (Desktop WASD + Mobile Touch Joystick & Pedals)
+   11. INPUT SYSTEM (WASD + Touch Joystick, Pedals & Drag Camera)
    ============================================================ */
 const input = { forward: 0, right: 0, sprint: false, gas: false, brake: false, left: false, rightBtn: false };
 const keys = {};
+
+let camYaw = 0;
+let dragPointerId = null;
+let lastDragX = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  audio.init();
+  dragPointerId = e.pointerId;
+  lastDragX = e.clientX;
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== dragPointerId) return;
+  const dx = e.clientX - lastDragX;
+  lastDragX = e.clientX;
+  camYaw -= dx * 0.0065;
+});
+const endDrag = (e) => { if (e.pointerId === dragPointerId) dragPointerId = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
 
 window.addEventListener('keydown', (e) => {
   audio.init();
@@ -704,6 +1323,7 @@ function updateJoystick(clientX, clientY) {
 }
 
 joyBase.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
   audio.init();
   joyTouchId = e.pointerId;
   joyBase.setPointerCapture(e.pointerId);
@@ -723,7 +1343,7 @@ joyBase.addEventListener('pointercancel', resetJoy);
 
 function bindHoldButton(id, prop) {
   const el = document.getElementById(id);
-  const on = (e) => { e.preventDefault(); audio.init(); input[prop] = true; el.classList.add('active'); };
+  const on = (e) => { e.preventDefault(); e.stopPropagation(); audio.init(); input[prop] = true; el.classList.add('active'); };
   const off = (e) => { e.preventDefault(); input[prop] = false; el.classList.remove('active'); };
   el.addEventListener('pointerdown', on);
   el.addEventListener('pointerup', off);
@@ -755,22 +1375,22 @@ document.querySelectorAll('.phone-app[data-spawn]').forEach((btn) => {
 
 document.getElementById('btn-tp-temple')?.addEventListener('click', () => {
   if (playerState.mode === 'driving') exitVehicle();
-  playerState.pos.set(-24, 0.26, -6);
+  playerState.pos.set(-7.5, 0.26, -24);
   playerState.group.position.copy(playerState.pos);
-  showToast('Arrived at Shree Siddhivinayak Temple');
+  showToast('Arrived at Shree Siddhivinayak Temple Gate');
   togglePhone(false);
 });
 
 document.getElementById('btn-tp-bhel')?.addEventListener('click', () => {
   if (playerState.mode === 'driving') exitVehicle();
-  playerState.pos.set(36, 0.26, -12);
+  playerState.pos.set(14, 0.26, -15);
   playerState.group.position.copy(playerState.pos);
-  showToast('Arrived at Bhelpuri & Street Food Corner');
+  showToast('Arrived at Mumbai Medical & Bhelpuri Lane');
   togglePhone(false);
 });
 
 /* ============================================================
-   11. GTA ENTER/EXIT VEHICLE & INTERACTIONS
+   12. GTA ENTER/EXIT VEHICLE & INTERACTIONS
    ============================================================ */
 function findNearestVehicle(maxDist = 5.5) {
   let best = null, bestD = maxDist;
@@ -795,6 +1415,7 @@ function enterVehicle(v) {
   playerState.mode = 'driving';
   playerState.vehicle = v;
   playerState.group.visible = false;
+  camYaw = v.yaw;
   updateControlsUI();
   showToast(`Driving ${v.cfg.name}`);
 }
@@ -804,6 +1425,8 @@ function exitVehicle() {
   if (!v) return;
   const sideOffset = new THREE.Vector3(-2.4, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), v.yaw);
   playerState.pos.set(v.group.position.x + sideOffset.x, 0.26, v.group.position.z + sideOffset.z);
+  playerState.yaw = v.yaw;
+  camYaw = v.yaw;
   playerState.group.position.copy(playerState.pos);
   playerState.group.visible = true;
   playerState.mode = 'foot';
@@ -820,11 +1443,7 @@ function handlePrimaryAction() {
 }
 
 function triggerHorn() {
-  if (playerState.mode === 'driving') {
-    audio.honk(playerState.vehicle.cfg.audio === 'diesel');
-  } else {
-    audio.honk(false);
-  }
+  audio.honk(playerState.mode === 'driving' && playerState.vehicle.cfg.audio === 'diesel');
 }
 
 function updateControlsUI() {
@@ -873,9 +1492,9 @@ let timeState = 0;
 function cycleTimeOfDay() {
   timeState = (timeState + 1) % 3;
   const presets = [
-    { label: 'DAY',    bg: 0x87ceeb, sun: 1.8, hemi: 0.85, color: 0xfffbeb },
-    { label: 'SUNSET', bg: 0xf97316, sun: 1.3, hemi: 0.55, color: 0xfdba74 },
-    { label: 'NIGHT',  bg: 0x0b1120, sun: 0.35, hemi: 0.3, color: 0x93c5fd }
+    { label: 'DAY',    bg: 0x87ceeb, sun: 2.1, hemi: 1.15, amb: 0.55, color: 0xfffbeb },
+    { label: 'SUNSET', bg: 0xf97316, sun: 1.5, hemi: 0.70, amb: 0.35, color: 0xfdba74 },
+    { label: 'NIGHT',  bg: 0x0b1120, sun: 0.45, hemi: 0.40, amb: 0.25, color: 0x93c5fd }
   ];
   const p = presets[timeState];
   document.getElementById('btn-time').textContent = p.label;
@@ -884,13 +1503,15 @@ function cycleTimeOfDay() {
   sunLight.intensity = p.sun;
   sunLight.color.setHex(p.color);
   hemiLight.intensity = p.hemi;
+  ambientLight.intensity = p.amb;
 }
 
 /* ============================================================
-   12. LIVE RADAR MINIMAP
+   13. LIVE RADAR MINIMAP + DYNAMIC MUMBAI ZONE LABELS
    ============================================================ */
 const miniCanvas = document.getElementById('minimap');
 const mCtx = miniCanvas.getContext('2d');
+const zoneLabelEl = document.getElementById('zone-label');
 
 function drawMinimap() {
   const w = miniCanvas.width, h = miniCanvas.height;
@@ -900,6 +1521,12 @@ function drawMinimap() {
   const refPos = playerState.mode === 'driving' ? playerState.vehicle.group.position : playerState.pos;
   const scale = 0.72;
   const toMini = (wx, wz) => ({ x: w / 2 + (wx - refPos.x) * scale, y: h / 2 + (wz - refPos.z) * scale });
+
+  // Dynamic Mumbai neighborhood name
+  if (Math.hypot(refPos.x + 24, refPos.z + 24) < 28) zoneLabelEl.textContent = 'SIDDHIVINAYAK TEMPLE';
+  else if (refPos.x > 0 && refPos.z < 0) zoneLabelEl.textContent = 'DADAR MARKET';
+  else if (refPos.x > 0 && refPos.z >= 0) zoneLabelEl.textContent = 'MUMBAI CENTRAL';
+  else zoneLabelEl.textContent = 'PRABHADEVI CHOWK';
 
   mCtx.strokeStyle = '#334155';
   mCtx.lineWidth = 6;
@@ -927,21 +1554,29 @@ function drawMinimap() {
 }
 
 /* ============================================================
-   13. MAIN SIMULATION LOOP
+   14. MAIN SIMULATION LOOP
    ============================================================ */
+let playerMoveMag = 0;
+
 function updatePlayerFoot(dt) {
   const fwd = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0) + input.forward;
-  const turn = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0) + input.right;
+  const right = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0) + input.right;
   const sprinting = Boolean(keys['shift'] || input.sprint);
 
-  const mag = Math.min(1, Math.hypot(fwd, turn));
-  if (mag > 0.08) {
-    const moveAngle = Math.atan2(turn, -fwd);
-    playerState.yaw = moveAngle;
-    const speed = (sprinting ? 8.2 : 4.2) * mag;
+  playerMoveMag = Math.min(1, Math.hypot(fwd, right));
+  if (playerMoveMag > 0.08) {
+    const moveX = Math.sin(camYaw) * fwd - Math.cos(camYaw) * right;
+    const moveZ = Math.cos(camYaw) * fwd + Math.sin(camYaw) * right;
+    const targetYaw = Math.atan2(moveX, moveZ);
 
-    const nextX = playerState.pos.x + Math.sin(playerState.yaw) * speed * dt;
-    const nextZ = playerState.pos.z + Math.cos(playerState.yaw) * speed * dt;
+    let diff = targetYaw - playerState.yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    playerState.yaw += diff * Math.min(1, dt * 12);
+
+    const speed = (sprinting ? 8.2 : 4.2) * playerMoveMag;
+    const nextX = playerState.pos.x + Math.sin(targetYaw) * speed * dt;
+    const nextZ = playerState.pos.z + Math.cos(targetYaw) * speed * dt;
 
     const blocked = staticColliders.some(
       (c) => Math.abs(nextX - c.x) < c.w / 2 + 0.5 && Math.abs(nextZ - c.z) < c.d / 2 + 0.5
@@ -950,13 +1585,20 @@ function updatePlayerFoot(dt) {
       playerState.pos.x = THREE.MathUtils.clamp(nextX, -HALF_CITY - 6, HALF_CITY + 6);
       playerState.pos.z = THREE.MathUtils.clamp(nextZ, -HALF_CITY - 6, HALF_CITY + 6);
     }
-    playPlayerAnim(sprinting ? 'run' : 'walk');
-  } else {
+
+    if (playerState.hasRealWalk) {
+      playPlayerAnim(sprinting ? 'run' : 'walk');
+    }
+  } else if (playerState.actions.idle) {
     playPlayerAnim('idle');
   }
 
   playerState.group.position.copy(playerState.pos);
   playerState.group.rotation.y = playerState.yaw;
+
+  if (!playerState.hasRealWalk) {
+    applyProceduralWalk(dt, playerMoveMag, sprinting);
+  }
 
   if (!toastTimer) {
     const nearV = findNearestVehicle();
@@ -975,7 +1617,7 @@ function updatePlayerFoot(dt) {
   document.getElementById('speed-val').textContent = '0';
 }
 
-function updateDriving(dt) {
+function updateDriving(dt, elapsed) {
   const v = playerState.vehicle;
   const gas = (keys['w'] || keys['arrowup'] || input.gas) ? 1 : 0;
   const brk = (keys['s'] || keys['arrowdown'] || input.brake) ? 1 : 0;
@@ -996,12 +1638,36 @@ function updateDriving(dt) {
   v.body.position.x = THREE.MathUtils.clamp(v.body.position.x, -HALF_CITY - 6, HALF_CITY + 6);
   v.body.position.z = THREE.MathUtils.clamp(v.body.position.z, -HALF_CITY - 6, HALF_CITY + 6);
 
-  v.group.position.set(v.body.position.x, 0.1, v.body.position.z);
+  // Speed-breaker suspension bounce physics
+  if (Math.abs(v.speed) > 2.0 && elapsed - v.lastBumpTime > 0.45) {
+    for (const sb of speedBreakers) {
+      if (Math.abs(v.body.position.x - sb.x) < sb.hw && Math.abs(v.body.position.z - sb.z) < sb.hd) {
+        v.bounceVel += Math.min(3.2, Math.abs(v.speed) * 0.16);
+        v.pitchVel -= Math.min(1.6, Math.abs(v.speed) * 0.08);
+        v.lastBumpTime = elapsed;
+        break;
+      }
+    }
+  }
+  v.bounceVel += (-85 * v.bounceY - 10 * v.bounceVel) * dt;
+  v.bounceY = Math.max(0, v.bounceY + v.bounceVel * dt);
+  v.pitchVel += (-70 * v.pitch - 9 * v.pitchVel) * dt;
+  v.pitch += v.pitchVel * dt;
+
+  v.group.position.set(v.body.position.x, 0.08 + v.bounceY, v.body.position.z);
   v.group.rotation.y = v.yaw;
+  v.group.rotation.x = v.pitch;
   playerState.pos.copy(v.group.position);
 
+  if (dragPointerId === null) {
+    let diff = v.yaw - camYaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    camYaw += diff * Math.min(1, dt * 4.5);
+  }
+
   v.wheels.forEach((w) => { w.rotation.x += v.speed * dt * 1.4; });
-  v.frontWheels.forEach((fw) => { fw.rotation.y = steerIn * 0.42; });
+  v.frontWheels.forEach((fw) => { fw.rotation.y = steerIn * 0.38; });
 
   document.getElementById('speed-val').textContent = Math.round(Math.abs(v.speed) * 3.6);
   audio.updateEngine(Math.abs(v.speed) / v.cfg.maxSpeed, 'driving', v.cfg.audio);
@@ -1054,18 +1720,19 @@ function updatePedestrians(dt, elapsed) {
 function updateCamera(dt) {
   const driving = playerState.mode === 'driving';
   const target = driving ? playerState.vehicle.group.position : playerState.pos;
-  const yaw = driving ? playerState.vehicle.yaw : 0;
 
-  const dists = driving ? [8.5, 13.5, 4.8] : [6.2, 10.5, 3.8];
-  const heights = driving ? [4.2, 6.8, 2.2] : [3.2, 5.4, 2.1];
+  const dists = driving ? [8.5, 13.5, 4.8] : [5.8, 9.8, 3.6];
+  const heights = driving ? [4.0, 6.6, 2.2] : [2.8, 5.0, 1.9];
   const dist = dists[camMode];
   const height = heights[camMode];
 
-  const desiredPos = driving
-    ? new THREE.Vector3(target.x - Math.sin(yaw) * dist, target.y + height, target.z - Math.cos(yaw) * dist)
-    : new THREE.Vector3(target.x, target.y + height, target.z + dist);
+  const desiredPos = new THREE.Vector3(
+    target.x - Math.sin(camYaw) * dist,
+    target.y + height,
+    target.z - Math.cos(camYaw) * dist
+  );
 
-  camera.position.lerp(desiredPos, Math.min(1, dt * 6));
+  camera.position.lerp(desiredPos, Math.min(1, dt * 7));
   camera.lookAt(target.x, target.y + (driving ? 1.4 : 1.3), target.z);
 }
 
@@ -1075,15 +1742,23 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   world.step(1 / 60, dt, 3);
-  if (playerState.mixer) playerState.mixer.update(dt);
+
+  // Run player mixer during real clips or while standing idle
+  if (playerState.mixer && (playerState.hasRealWalk || playerMoveMag <= 0.08)) {
+    playerState.mixer.update(dt);
+  }
   npcMixers.forEach((m) => m.update(dt));
   if (phone3D.visible) phone3D.rotation.y = 0.35 + Math.sin(elapsed * 2) * 0.15;
+
+  // Blink road diversion warning beacons
+  const beaconOn = Math.floor(elapsed * 2.5) % 2 === 0;
+  blinkingBeacons.forEach((b) => { b.material.color.setHex(beaconOn ? 0xf59e0b : 0x451a03); });
 
   if (playerState.mode === 'foot') {
     updatePlayerFoot(dt);
     audio.updateEngine(0, 'foot', '2stroke');
   } else {
-    updateDriving(dt);
+    updateDriving(dt, elapsed);
   }
 
   updateAITraffic(dt);
