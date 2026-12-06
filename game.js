@@ -188,7 +188,7 @@ gltfLoader.load(
   },
   undefined,
   (err) => {
-    console.error('Could not load auto model at ' + AUTO_MODEL_PATH, err);
+    document.getElementById('hud').textContent = 'GLB Error: ' + (err?.message || err);
   }
 );
 
