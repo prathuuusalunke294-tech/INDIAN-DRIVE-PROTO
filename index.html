@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>APNI BAMBAI — B2 Studios Open World</title>
+  <title>APNI BAMBAI — Elite Edition | B2 Studios</title>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -14,98 +14,65 @@
     }
     #game-canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; z-index: 1; }
 
-    /* Shared Glass Styling */
     .hud-glass {
       background: rgba(9, 13, 24, 0.74);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(250, 204, 21, 0.28);
       border-radius: 14px;
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52);
     }
 
-    /* Fullscreen Overlay Base */
     .screen-overlay {
       position: fixed; inset: 0; z-index: 60;
       display: flex; align-items: center; justify-content: center;
       background: #05070e;
       transition: opacity 0.55s ease, visibility 0.55s ease;
     }
-    .screen-overlay.hidden {
-      opacity: 0; visibility: hidden; pointer-events: none;
-    }
+    .screen-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
-    /* ============================================================
-       1. INITIAL SPLASH SCREEN (Aligned to Golden Hexagon Slot)
-       ============================================================ */
+    /* 1. SPLASH SCREEN */
     #splash-screen { z-index: 90; overflow: hidden; }
     .splash-bg-blur {
       position: absolute; inset: -24px;
       background: url('./assets/splash.png') center/cover no-repeat;
-      filter: blur(22px) brightness(0.35);
-      transform: scale(1.08);
+      filter: blur(22px) brightness(0.35); transform: scale(1.08);
     }
     .splash-stage {
-      position: relative;
-      height: 100%;
-      width: min(100vw, 56.25dvh);
-      overflow: hidden;
-      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+      position: relative; height: 100%; width: min(100vw, 56.25dvh);
+      overflow: hidden; box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
     }
-    .splash-art {
-      width: 100%; height: 100%;
-      object-fit: cover; object-position: center;
-      display: block;
-    }
-    /* Positioned cleanly inside the artwork's empty golden hexagonal box */
+    .splash-art { width: 100%; height: 100%; object-fit: cover; display: block; }
     .splash-bar-slot {
-      position: absolute;
-      left: 50%;
-      bottom: 8.45%;
-      transform: translateX(-50%);
-      width: 60%;
-      height: 3.35%;
-      min-height: 22px;
-      display: flex; align-items: center; justify-content: center;
-      padding: 3px 6px;
+      position: absolute; left: 50%; bottom: 8.45%; transform: translateX(-50%);
+      width: 60%; height: 3.35%; min-height: 22px;
+      display: flex; align-items: center; justify-content: center; padding: 3px 6px;
     }
     .splash-hex-track {
-      position: relative;
-      width: 100%; height: 100%;
+      position: relative; width: 100%; height: 100%;
       background: rgba(8, 6, 12, 0.86);
       clip-path: polygon(3.5% 0%, 96.5% 0%, 100% 50%, 96.5% 100%, 3.5% 100%, 0% 50%);
-      overflow: hidden;
-      border: 1px solid rgba(250, 204, 21, 0.25);
+      overflow: hidden; border: 1px solid rgba(250, 204, 21, 0.25);
     }
     #splash-bar-fill {
       position: absolute; top: 0; left: 0; bottom: 0; width: 0%;
       background: linear-gradient(90deg, #b91c1c 0%, #ea580c 42%, #facc15 85%, #fef08a 100%);
-      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
-      transition: width 0.16s linear;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85); transition: width 0.16s linear;
     }
     #splash-bar-fill::after {
-      content: '';
-      position: absolute; inset: 0;
+      content: ''; position: absolute; inset: 0;
       background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.55) 50%, transparent 75%);
       animation: shimmerSweep 1.3s infinite linear;
     }
     .splash-bar-text {
-      position: relative; z-index: 2;
-      width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 12px;
-      font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px;
-      text-transform: uppercase; color: #fffbeb;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      position: relative; z-index: 2; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+      color: #fffbeb; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
     }
-    @keyframes shimmerSweep {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
-    }
+    @keyframes shimmerSweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 
-    /* ============================================================
-       2. MAIN MENU SCREEN (Logo, Start, Map, Music, Graphics, About)
-       ============================================================ */
+    /* 2. MAIN MENU */
     #main-menu { z-index: 80; overflow: hidden; }
     .menu-bg {
       position: absolute; inset: -16px;
@@ -113,225 +80,196 @@
         radial-gradient(circle at 50% 22%, rgba(234, 88, 12, 0.28), transparent 55%),
         linear-gradient(180deg, rgba(6, 9, 18, 0.62) 0%, rgba(6, 9, 18, 0.88) 65%, rgba(4, 6, 12, 0.96) 100%),
         url('./assets/splash.png') center/cover no-repeat;
-      filter: saturate(1.15);
-      animation: menuKenBurns 18s ease-in-out infinite alternate;
+      filter: saturate(1.15); animation: menuKenBurns 18s ease-in-out infinite alternate;
     }
-    @keyframes menuKenBurns {
-      0% { transform: scale(1.02) translateY(0px); }
-      100% { transform: scale(1.10) translateY(-12px); }
-    }
+    @keyframes menuKenBurns { 0% { transform: scale(1.02) translateY(0); } 100% { transform: scale(1.10) translateY(-12px); } }
     .menu-card {
-      position: relative; z-index: 2;
-      width: min(92vw, 390px);
-      padding: 24px 22px 20px;
-      border-radius: 24px;
-      background: rgba(10, 14, 26, 0.78);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      position: relative; z-index: 2; width: min(92vw, 390px); padding: 24px 22px 20px;
+      border-radius: 24px; background: rgba(10, 14, 26, 0.78);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       border: 1.5px solid rgba(250, 204, 21, 0.35);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.1);
       display: flex; flex-direction: column; align-items: center; text-align: center;
     }
     #menu-logo {
-      width: 122px; height: 122px;
-      border-radius: 26px;
-      object-fit: cover;
-      border: 2px solid rgba(250, 204, 21, 0.72);
-      box-shadow: 0 12px 32px rgba(234, 88, 12, 0.45);
-      margin-bottom: 12px;
-      animation: logoFloat 3.6s ease-in-out infinite;
+      width: 118px; height: 118px; border-radius: 26px; object-fit: cover;
+      border: 2px solid rgba(250, 204, 21, 0.72); box-shadow: 0 12px 32px rgba(234, 88, 12, 0.45);
+      margin-bottom: 12px; animation: logoFloat 3.6s ease-in-out infinite;
     }
-    @keyframes logoFloat {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
-    }
-    .menu-studio {
-      font-size: 10px; font-weight: 800; letter-spacing: 3px;
-      color: #f87171; text-transform: uppercase;
-    }
+    @keyframes logoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .menu-studio { font-size: 10px; font-weight: 800; letter-spacing: 3px; color: #f87171; text-transform: uppercase; }
     .menu-title {
       font-size: 30px; font-weight: 900; letter-spacing: 1.4px;
       background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #dc2626 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7));
-      margin-top: 2px;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7)); margin-top: 2px;
     }
-    .menu-subtitle {
-      font-size: 11.5px; color: #cbd5e1; margin-top: 3px; margin-bottom: 18px;
-      letter-spacing: 0.4px;
-    }
+    .menu-subtitle { font-size: 11.5px; color: #cbd5e1; margin: 3px 0 18px; letter-spacing: 0.4px; }
     .menu-btn-primary {
       width: 100%; padding: 15px 18px; border-radius: 15px; border: none;
       background: linear-gradient(135deg, #f59e0b 0%, #ea580c 52%, #dc2626 100%);
       color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 1.4px;
       text-transform: uppercase; cursor: pointer;
       box-shadow: 0 10px 26px rgba(234, 88, 12, 0.5), inset 0 1px 0 rgba(255,255,255,0.35);
-      transition: transform 0.14s, filter 0.14s;
       margin-bottom: 11px;
     }
-    .menu-btn-primary:active { transform: scale(0.97); filter: brightness(1.1); }
-    .menu-grid {
-      width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
-    }
+    .menu-btn-primary:active { transform: scale(0.97); }
+    .menu-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .menu-btn {
-      padding: 12px 10px; border-radius: 13px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #f1f5f9; font-size: 12.5px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
-      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+      padding: 12px 10px; border-radius: 13px; background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .menu-btn:active { transform: scale(0.96); background: rgba(250, 204, 21, 0.22); border-color: #facc15; }
-    .menu-btn.active-toggle {
-      border-color: rgba(74, 222, 128, 0.55);
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-    }
-    .menu-footer {
-      margin-top: 16px; font-size: 10px; color: #94a3b8; letter-spacing: 0.8px;
-    }
+    .menu-btn.active-toggle { border-color: rgba(74, 222, 128, 0.55); background: rgba(34, 197, 94, 0.14); color: #86efac; }
+    .menu-footer { margin-top: 15px; font-size: 10px; color: #94a3b8; letter-spacing: 0.8px; }
 
-    /* ============================================================
-       3. IN-GAME RESOURCE LOADING SCREEN (3rd Uploaded Image)
-       ============================================================ */
+    /* 3. FULL RESOURCE LOADING SCREEN */
     #game-loading-screen { z-index: 85; overflow: hidden; }
-    .resload-bg {
-      position: absolute; inset: 0;
-      background: url('./assets/loading.png') center/cover no-repeat;
-    }
+    .resload-bg { position: absolute; inset: 0; background: url('./assets/loading.png') center/cover no-repeat; }
     .resload-vignette {
       position: absolute; inset: 0;
       background: linear-gradient(180deg, rgba(4, 8, 18, 0.25) 0%, rgba(4, 8, 18, 0.15) 45%, rgba(4, 8, 18, 0.92) 100%);
     }
     .resload-panel {
       position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
-      width: min(92vw, 440px); padding: 16px 18px;
-      border-radius: 18px;
-      background: rgba(7, 11, 22, 0.84);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(250, 204, 21, 0.36);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+      width: min(92vw, 440px); padding: 16px 18px; border-radius: 18px;
+      background: rgba(7, 11, 22, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(250, 204, 21, 0.36); box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
     }
-    .resload-header {
-      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;
-    }
-    #load-task {
-      font-size: 12px; font-weight: 700; color: #fef08a;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 72%;
-    }
+    .resload-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    #load-task { font-size: 12px; font-weight: 700; color: #fef08a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 72%; }
     #load-pct { font-size: 17px; font-weight: 900; color: #4ade80; font-variant-numeric: tabular-nums; }
-    .resload-track {
-      width: 100%; height: 10px; border-radius: 99px;
-      background: rgba(255, 255, 255, 0.12); overflow: hidden;
-    }
+    .resload-track { width: 100%; height: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
     #load-bar-fill {
       width: 0%; height: 100%; border-radius: 99px;
       background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7);
-      transition: width 0.2s ease-out;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7); transition: width 0.2s ease-out;
     }
-    .resload-meta {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-top: 9px; gap: 10px;
-    }
+    .resload-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; gap: 10px; }
     #load-tip { font-size: 11px; color: #cbd5e1; line-height: 1.35; flex: 1; }
     #load-count { font-size: 10.5px; font-weight: 700; color: #94a3b8; white-space: nowrap; }
 
-    /* ============================================================
-       4. MODALS (CITY MAP & ABOUT)
-       ============================================================ */
+    /* 4. MODALS (CITY MAP, ABOUT & SHREE AUTO GARAGE) */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 95;
-      background: rgba(3, 6, 14, 0.84);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(3, 6, 14, 0.84); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
       width: min(94vw, 420px); max-height: 86dvh; overflow-y: auto;
-      padding: 18px; border-radius: 20px;
-      background: rgba(12, 17, 31, 0.96);
-      border: 1.5px solid rgba(250, 204, 21, 0.42);
-      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.78);
+      padding: 18px; border-radius: 20px; background: rgba(12, 17, 31, 0.96);
+      border: 1.5px solid rgba(250, 204, 21, 0.42); box-shadow: 0 24px 56px rgba(0, 0, 0, 0.78);
     }
     .modal-head {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;
     }
-    .modal-head h2 { font-size: 16px; font-weight: 800; color: #facc15; letter-spacing: 0.5px; }
+    .modal-head h2 { font-size: 15.5px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; }
     .modal-close {
       background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
-      color: #fff; width: 32px; height: 32px; border-radius: 10px;
-      font-size: 16px; font-weight: 800; cursor: pointer;
+      color: #fff; width: 32px; height: 32px; border-radius: 10px; font-size: 16px; font-weight: 800; cursor: pointer;
     }
-    #full-map-canvas {
-      width: 100%; aspect-ratio: 1 / 1; border-radius: 14px;
-      background: #0b1220; border: 1px solid rgba(250, 204, 21, 0.25); display: block;
-    }
-    .map-legend {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      margin-top: 10px; font-size: 11px; color: #cbd5e1;
-    }
-    .legend-dot {
-      display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px;
-    }
+    #full-map-canvas { width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; background: #0b1220; border: 1px solid rgba(250, 204, 21, 0.25); display: block; }
+    .map-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; font-size: 11px; color: #cbd5e1; }
+    .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
     .about-body { font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
     .about-body h3 { color: #fde047; font-size: 13px; margin: 12px 0 5px; }
     .about-body ul { padding-left: 18px; }
     .about-body li { margin-bottom: 4px; }
 
-    /* ============================================================
-       5. IN-GAME HUD (Hidden until Game Starts)
-       ============================================================ */
+    /* Garage Paint Swatches */
+    .garage-section-title { font-size: 11.5px; font-weight: 800; color: #fde047; text-transform: uppercase; letter-spacing: 0.7px; margin: 10px 0 7px; }
+    .paint-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .paint-swatch {
+      padding: 9px 6px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    }
+    .paint-swatch:active { transform: scale(0.95); border-color: #facc15; }
+    .garage-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+    .garage-btn {
+      padding: 12px 10px; border-radius: 12px; border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.14); color: #fef08a; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .garage-btn:active { transform: scale(0.96); background: rgba(250, 204, 21, 0.3); }
+
+    /* 5. IN-GAME HUD */
     #game-hud { display: none; }
     #game-hud.active { display: block; }
 
-    /* Top Left: Clickable Minimap */
     #minimap-wrap {
       position: fixed; top: 12px; left: 12px; width: 136px; height: 136px;
-      padding: 6px; z-index: 20; display: flex; flex-direction: column; align-items: center;
-      cursor: pointer;
+      padding: 6px; z-index: 20; display: flex; flex-direction: column; align-items: center; cursor: pointer;
     }
     #minimap { width: 122px; height: 122px; border-radius: 10px; background: #0f172a; }
     #zone-label {
-      position: absolute; bottom: 8px; font-size: 9.5px; font-weight: 800;
-      letter-spacing: 0.4px; background: rgba(0,0,0,0.75); padding: 2px 6px; border-radius: 6px; color: #facc15; white-space: nowrap;
+      position: absolute; bottom: 8px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.4px;
+      background: rgba(0,0,0,0.75); padding: 2px 6px; border-radius: 6px; color: #facc15; white-space: nowrap;
     }
 
-    /* Top Right: Status & Quick Settings */
+    /* Digital Mumbai Auto-Rickshaw Meter (Visible when driving Auto!) */
+    #auto-meter-box {
+      position: fixed; top: 156px; left: 12px; width: 136px; padding: 7px 10px; z-index: 20;
+      display: none; border-radius: 11px;
+      background: rgba(8, 12, 18, 0.88); border: 1.5px solid #ef4444;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.3);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .meter-head { font-size: 9px; font-weight: 800; color: #facc15; letter-spacing: 0.8px; display: flex; justify-content: space-between; }
+    .meter-led { font-size: 18px; font-weight: 900; color: #ff3b3b; text-shadow: 0 0 8px rgba(255, 59, 59, 0.75); margin-top: 2px; }
+    .meter-sub { font-size: 10px; color: #94a3b8; display: flex; justify-content: space-between; margin-top: 1px; }
+
+    /* Top Center Mission Banner */
+    #mission-banner {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      padding: 7px 14px; z-index: 24; display: none; text-align: center;
+      max-width: min(44vw, 260px); border-color: rgba(74, 222, 128, 0.55);
+    }
+    #mission-title { font-size: 11px; font-weight: 900; color: #4ade80; letter-spacing: 0.5px; text-transform: uppercase; }
+    #mission-sub { font-size: 10.5px; color: #f1f5f9; margin-top: 2px; }
+
+    /* Top Right Status Panel */
     #status-panel {
       position: fixed; top: 12px; right: 12px; padding: 10px 12px; z-index: 20;
-      min-width: 196px; max-width: 230px; text-align: right;
+      min-width: 196px; max-width: 232px; text-align: right;
     }
-    .cash { font-size: 18px; font-weight: 800; color: #4ade80; letter-spacing: 0.5px; }
-    .mode-badge { font-size: 11px; font-weight: 700; color: #facc15; text-transform: uppercase; margin-top: 2px; }
-    .speed-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; margin-top: 4px; }
-    .speed-readout { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .speed-readout span { font-size: 11px; color: #94a3b8; font-weight: 600; }
+    .top-stat-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #wanted-stars { font-size: 13px; letter-spacing: 1px; color: #facc15; text-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+    #wanted-stars.flashing { animation: sirenFlash 0.6s infinite alternate; }
+    @keyframes sirenFlash { 0% { color: #ef4444; } 100% { color: #38bdf8; } }
+    .cash { font-size: 17px; font-weight: 800; color: #4ade80; letter-spacing: 0.4px; }
+    .mode-badge { font-size: 10.5px; font-weight: 700; color: #facc15; text-transform: uppercase; margin-top: 2px; }
+    .speed-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; margin-top: 3px; }
+    .speed-readout { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .speed-readout span { font-size: 10.5px; color: #94a3b8; font-weight: 600; }
     #gear-badge {
       font-size: 11px; font-weight: 800; color: #0f172a; background: #facc15;
       padding: 1px 6px; border-radius: 5px; display: none;
     }
-    .bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+    .bar-wrap { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+    .bar-lbl { font-size: 9px; font-weight: 800; color: #94a3b8; width: 26px; text-align: left; }
+    .bar-bg { flex: 1; height: 6px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
     #hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #22c55e, #86efac); transition: width 0.25s; }
-    .hud-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    #fuel-row { display: none; }
+    #fuel-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #f97316, #facc15); transition: width 0.2s; }
+    .hud-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
     .mini-btn {
       background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
-      color: #fff; font-size: 10px; font-weight: 700; padding: 5px 7px; border-radius: 8px; cursor: pointer;
+      color: #fff; font-size: 10px; font-weight: 700; padding: 4px 7px; border-radius: 8px; cursor: pointer;
     }
     .mini-btn.ultra-on { border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
     .mini-btn:active { transform: scale(0.95); background: rgba(250,204,21,0.32); }
 
-    /* Center Prompt */
     #prompt-pill {
       position: fixed; bottom: 168px; left: 50%; transform: translateX(-50%);
       padding: 8px 16px; font-size: 13px; font-weight: 700; color: #fef08a;
-      z-index: 25; display: none; pointer-events: none; text-align: center;
+      z-index: 25; display: none; pointer-events: none; text-align: center; max-width: 88vw;
     }
 
-    /* Bottom Left Controls */
+    /* Bottom Controls */
     #left-controls { position: fixed; bottom: 20px; left: 18px; z-index: 20; }
     #joystick-base {
       width: 118px; height: 118px; border-radius: 50%;
@@ -353,37 +291,37 @@
     .ctrl-btn span { font-size: 10px; font-weight: 700; margin-top: 2px; color: #cbd5e1; }
     .ctrl-btn.active, .ctrl-btn:active { background: rgba(250, 204, 21, 0.38); border-color: #facc15; transform: scale(0.95); }
 
-    /* Bottom Right Controls */
     #right-controls {
       position: fixed; bottom: 20px; right: 18px; z-index: 20;
       display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
     }
     .btn-row { display: flex; gap: 10px; align-items: flex-end; }
     #btn-enter { background: rgba(234, 179, 8, 0.26); border-color: #facc15; width: 72px; height: 54px; font-size: 12px; }
+    #btn-mission { background: rgba(34, 197, 94, 0.24); border-color: #4ade80; width: 64px; height: 54px; font-size: 11px; }
     #btn-gas { height: 84px; background: rgba(34, 197, 94, 0.26); border-color: #4ade80; display: none; font-size: 15px; }
     #btn-brake { height: 66px; background: rgba(239, 68, 68, 0.26); border-color: #f87171; display: none; font-size: 15px; }
     #btn-horn { width: 54px; height: 54px; display: none; font-size: 18px; }
     #btn-sprint { width: 68px; height: 68px; font-size: 12px; }
 
-    /* In-Game iPhone Modal */
+    /* In-Game iPhone Panel */
     #phone-modal {
-      position: fixed; right: 16px; bottom: 110px; width: 254px; padding: 14px;
+      position: fixed; right: 16px; bottom: 110px; width: 256px; padding: 14px;
       z-index: 40; display: none; border-radius: 26px;
       border: 2px solid rgba(250, 204, 21, 0.55);
       background: linear-gradient(160deg, rgba(15,23,42,0.95), rgba(2,6,23,0.97));
     }
     .phone-notch { width: 64px; height: 6px; background: #334155; border-radius: 99px; margin: 0 auto 10px; }
     .phone-title { font-size: 13px; font-weight: 800; color: #facc15; text-align: center; margin-bottom: 10px; }
-    .phone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .phone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
     .phone-app {
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 12px; padding: 9px 6px; color: #f8fafc; font-size: 11px;
+      border-radius: 11px; padding: 8px 6px; color: #f8fafc; font-size: 10.5px;
       font-weight: 700; text-align: center; cursor: pointer;
     }
     .phone-app.wide { grid-column: span 2; }
     .phone-app:active { background: rgba(250,204,21,0.28); }
     #asset-log {
-      margin-top: 10px; max-height: 110px; overflow-y: auto; font-size: 10px;
+      margin-top: 9px; max-height: 92px; overflow-y: auto; font-size: 9.5px;
       color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;
     }
   </style>
@@ -424,22 +362,19 @@
       <img src="./assets/logo.png" alt="Apni Bambai Logo" id="menu-logo" />
       <div class="menu-studio">B2 STUDIOS PRESENTS</div>
       <h1 class="menu-title">APNI BAMBAI</h1>
-      <p class="menu-subtitle">Open-World Mumbai City &amp; Driving Simulator</p>
-
+      <p class="menu-subtitle">Elite Open-World Mumbai City &amp; Driving Sim</p>
       <button class="menu-btn-primary" id="btn-start-game">▶ Start Game</button>
-
       <div class="menu-grid">
         <button class="menu-btn" id="btn-open-map">🗺️ City Map</button>
         <button class="menu-btn active-toggle" id="btn-music-toggle">🎵 Music: ON</button>
         <button class="menu-btn active-toggle" id="btn-gfx-menu">✨ Ultra GFX</button>
         <button class="menu-btn" id="btn-open-about">ℹ️ About</button>
       </div>
-
-      <div class="menu-footer">© 2026 B2 STUDIOS® • MUMBAI EDITION v2.0</div>
+      <div class="menu-footer">© 2026 B2 STUDIOS® • ELITE EDITION v3.0</div>
     </div>
   </section>
 
-  <!-- 3. FULL RESOURCE LOADING SCREEN (After Pressing Start Game) -->
+  <!-- 3. FULL RESOURCE LOADING SCREEN -->
   <section id="game-loading-screen" class="screen-overlay hidden">
     <div class="resload-bg"></div>
     <div class="resload-vignette"></div>
@@ -448,11 +383,9 @@
         <div id="load-task">Preparing Mumbai City...</div>
         <div id="load-pct">0%</div>
       </div>
-      <div class="resload-track">
-        <div id="load-bar-fill"></div>
-      </div>
+      <div class="resload-track"><div id="load-bar-fill"></div></div>
       <div class="resload-meta">
-        <div id="load-tip">Tip: Drag anywhere on screen for full 360° horizontal &amp; vertical camera view.</div>
+        <div id="load-tip">Tip: Drag anywhere on screen for full 360° camera orbit.</div>
         <div id="load-count">0 / 12 Models</div>
       </div>
     </div>
@@ -462,62 +395,100 @@
   <div id="map-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
-        <h2>🗺️ APNI BAMBAI — CITY MAP</h2>
+        <h2>🗺️ APNI BAMBAI — LIVE CITY MAP</h2>
         <button class="modal-close" id="btn-close-map">✕</button>
       </div>
       <canvas id="full-map-canvas" width="360" height="360"></canvas>
       <div class="map-legend">
-        <div><span class="legend-dot" style="background:#4ade80"></span>Your Location</div>
+        <div><span class="legend-dot" style="background:#4ade80"></span>You / Active GPS</div>
         <div><span class="legend-dot" style="background:#f97316"></span>Siddhivinayak Temple</div>
         <div><span class="legend-dot" style="background:#facc15"></span>Auto-Rickshaws</div>
         <div><span class="legend-dot" style="background:#38bdf8"></span>Scorpio-N / Tata Truck</div>
-        <div><span class="legend-dot" style="background:#ef4444"></span>BMC Road Diversions</div>
-        <div><span class="legend-dot" style="background:#a855f7"></span>Markets &amp; Street Food</div>
+        <div><span class="legend-dot" style="background:#ec4899"></span>Garage &amp; Petrol Pump</div>
+        <div><span class="legend-dot" style="background:#ef4444"></span>Diversions / IPS Patrol</div>
       </div>
     </div>
   </div>
 
-  <!-- 5. ABOUT & CONTROLS MODAL -->
+  <!-- 5. SHREE AUTO GARAGE CUSTOMIZATION MODAL -->
+  <div id="garage-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🔧 SHREE AUTO GARAGE — MOD SHOP</h2>
+        <button class="modal-close" id="btn-close-garage">✕</button>
+      </div>
+      <div class="about-body" id="garage-veh-info">Customize your active vehicle with metallic clearcoat paint, instant body repair, and Turbo ECU tuning.</div>
+      <div class="garage-section-title">Clearcoat Paint Respray (₹150)</div>
+      <div class="paint-grid" id="garage-paint-grid">
+        <button class="paint-swatch" data-hex="#14181f" style="background:#14181f">Napoli Black</button>
+        <button class="paint-swatch" data-hex="#0f3d2e" style="background:#0f3d2e">Deep Forest</button>
+        <button class="paint-swatch" data-hex="#b91c1c" style="background:#b91c1c">Royal Red</button>
+        <button class="paint-swatch" data-hex="#facc15" style="background:#ca8a04">Mumbai Gold</button>
+        <button class="paint-swatch" data-hex="#1d4ed8" style="background:#1d4ed8">Marine Blue</button>
+        <button class="paint-swatch" data-hex="#e2e8f0" style="background:#64748b">Pearl White</button>
+      </div>
+      <div class="garage-actions">
+        <button class="garage-btn" id="btn-garage-repair">🛠️ Repair &amp; Full Fuel (₹100)</button>
+        <button class="garage-btn" id="btn-garage-turbo">⚡ Turbo ECU Upgrade (₹450)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. ABOUT & CONTROLS MODAL -->
   <div id="about-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
-        <h2>ℹ️ ABOUT APNI BAMBAI</h2>
+        <h2>ℹ️ ABOUT APNI BAMBAI — ELITE</h2>
         <button class="modal-close" id="btn-close-about">✕</button>
       </div>
       <div class="about-body">
-        <p><strong>APNI BAMBAI</strong> is an open-world 3D Indian city &amp; driving experience created by <strong>B2 Studios</strong>, inspired by the vibrant streets, traffic, monsoon skies, and landmarks of Mumbai.</p>
-        <h3>Featured Vehicles &amp; Landmarks</h3>
+        <p><strong>APNI BAMBAI Elite Edition</strong> by <strong>B2 Studios</strong> brings Mumbai to life with volumetric cloud skies, Bandra–Worli Sea Link horizon, passing Mumbai Local Trains, working chowk traffic signals, and live missions.</p>
+        <h3>Elite Features</h3>
         <ul>
-          <li>Drivable <strong>Auto-Rickshaw</strong>, <strong>Mahindra Scorpio-N</strong>, and <strong>Tata Truck</strong> with seated drivers &amp; authentic Indian horns.</li>
-          <li><strong>Shree Siddhivinayak Temple</strong>, <strong>Mumbai Medical</strong>, <strong>Sharma Chai &amp; Snacks</strong>, <strong>Royal Bakery</strong>, Bhelpuri Stall &amp; Street Food Thelas.</li>
-          <li>Live <strong>Time-of-Day</strong> (Noon, Morning, Golden Sunset, Night) &amp; <strong>Mumbai Monsoon Weather</strong> with volumetric cloud skies.</li>
+          <li><strong>Living Mumbai:</strong> Working traffic lights, turning AI drivers, IPS Police interceptor chases, pigeon flocks, and animated Monsoon puddle ripples.</li>
+          <li><strong>Cockpit View &amp; Auto Meter:</strong> Cycle <strong>CAM</strong> to <strong>COCKPIT</strong> for first-person driving with a live ticking Mumbai Auto fare meter.</li>
+          <li><strong>Missions, Garage &amp; Fuel:</strong> Tap <strong>JOB</strong> for Auto passenger fares, Scorpio VIP drops, or Tata Truck deliveries. Refuel at <strong>Bharat Petrol Pump</strong> and mod cars at <strong>Shree Auto Garage</strong>.</li>
         </ul>
         <h3>Controls</h3>
         <ul>
-          <li><strong>Move / Drive:</strong> On-screen Joystick / Pedals or <strong>WASD / Arrow Keys</strong></li>
-          <li><strong>360° Camera:</strong> Touch &amp; drag anywhere on screen (horizontal &amp; vertical)</li>
-          <li><strong>Enter / Exit Vehicle or Eat:</strong> Tap <strong>ENTER</strong> or press <strong>F</strong></li>
-          <li><strong>Horn / Phone / Cam:</strong> <strong>H</strong> / <strong>P</strong> / <strong>C</strong></li>
+          <li><strong>Move / Drive:</strong> On-screen Joystick / Pedals or <strong>WASD / Arrows</strong></li>
+          <li><strong>360° Look:</strong> Touch &amp; drag anywhere on screen</li>
+          <li><strong>Enter / Action / Mission:</strong> <strong>F</strong> / <strong>G</strong> | <strong>Horn / Phone / Cam:</strong> <strong>H / P / C</strong></li>
         </ul>
       </div>
     </div>
   </div>
 
-  <!-- 6. IN-GAME HUD (Activated Only After 100% Load) -->
+  <!-- 7. IN-GAME HUD -->
   <div id="game-hud">
-    <div id="minimap-wrap" class="hud-glass" title="Tap to open full city map">
+    <div id="minimap-wrap" class="hud-glass" title="Tap for Full Map">
       <canvas id="minimap" width="122" height="122"></canvas>
       <div id="zone-label">PRABHADEVI CHOWK</div>
     </div>
 
+    <div id="auto-meter-box">
+      <div class="meter-head"><span>MH-01 METER</span><span>HIRE</span></div>
+      <div class="meter-led" id="meter-fare">₹ 23.00</div>
+      <div class="meter-sub"><span id="meter-dist">0.00 km</span><span>WAIT 00</span></div>
+    </div>
+
+    <div id="mission-banner" class="hud-glass">
+      <div id="mission-title">AUTO FARE ACTIVE</div>
+      <div id="mission-sub">Follow green GPS line to drop-off</div>
+    </div>
+
     <div id="status-panel" class="hud-glass">
-      <div class="cash" id="cash-val">₹ 2,500</div>
+      <div class="top-stat-row">
+        <div id="wanted-stars"></div>
+        <div class="cash" id="cash-val">₹ 2,500</div>
+      </div>
       <div class="mode-badge" id="mode-label">ON FOOT</div>
       <div class="speed-row">
         <div id="gear-badge">N</div>
         <div class="speed-readout"><span id="speed-val">0</span> <span>KM/H</span></div>
       </div>
-      <div class="bar-bg"><div id="hp-bar"></div></div>
+      <div class="bar-wrap"><span class="bar-lbl">HP</span><div class="bar-bg"><div id="hp-bar"></div></div></div>
+      <div class="bar-wrap" id="fuel-row"><span class="bar-lbl">FUEL</span><div class="bar-bg"><div id="fuel-bar"></div></div></div>
       <div class="hud-row">
         <button class="mini-btn ultra-on" id="btn-gfx">ULTRA</button>
         <button class="mini-btn" id="btn-cam">CHASE</button>
@@ -531,7 +502,6 @@
 
     <div id="prompt-pill" class="hud-glass"></div>
 
-    <!-- Left Touch Controls -->
     <div id="left-controls">
       <div id="joystick-base"><div id="joystick-knob"></div></div>
       <div id="steer-pad">
@@ -540,9 +510,9 @@
       </div>
     </div>
 
-    <!-- Right Touch Controls -->
     <div id="right-controls">
       <div class="btn-row">
+        <button class="ctrl-btn" id="btn-mission">JOB<span>[G]</span></button>
         <button class="ctrl-btn" id="btn-horn">📯<span>HORN</span></button>
         <button class="ctrl-btn" id="btn-enter">ENTER<span>[F]</span></button>
       </div>
@@ -561,9 +531,12 @@
         <button class="phone-app" data-spawn="auto">🛺 Call Auto</button>
         <button class="phone-app" data-spawn="scorpio">🚙 Scorpio-N</button>
         <button class="phone-app" data-spawn="truck">🚛 Tata Truck</button>
+        <button class="phone-app" id="btn-phone-mission">🎯 Start Job</button>
         <button class="phone-app" id="btn-tp-temple">🛕 Temple TP</button>
-        <button class="phone-app" id="btn-tp-bhel">🍲 Bhelpuri TP</button>
-        <button class="phone-app" id="btn-phone-map">🗺️ Full Map</button>
+        <button class="phone-app" id="btn-tp-bhel">🍲 Market TP</button>
+        <button class="phone-app" id="btn-tp-garage">🔧 Garage TP</button>
+        <button class="phone-app" id="btn-tp-pump">⛽ Pump TP</button>
+        <button class="phone-app wide" id="btn-phone-map">🗺️ Open Live Mumbai Map</button>
       </div>
       <div id="asset-log">Asset status will appear here...</div>
     </div>
